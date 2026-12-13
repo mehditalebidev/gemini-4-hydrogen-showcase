@@ -1,0 +1,3196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23181715'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23d4a84f'/%3E%3C/svg%3E">
+<title>Orthographic Carver — Architectural 3D Blueprint Puzzle</title>
+  <style>
+    :root {
+      --paper: #e9eff7;
+      --paper-card: #f5f8fd;
+      --paper-elevated: #ffffff;
+      --grid-minor: #d6e1f0;
+      --grid-major: #bfd0e6;
+      --ink: #163b7a;
+      --ink-strong: #0e2857;
+      --ink-muted: #5a6e8c;
+      --ink-soft: #8ea7ca;
+      --vermilion: #d9483b;
+      --vermilion-soft: rgba(217, 72, 59, 0.16);
+      --amber: #d97706;
+      --amber-soft: rgba(245, 158, 11, 0.22);
+      --cobalt-soft: rgba(22, 59, 122, 0.12);
+      --success: #166534;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --radius: 4px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--paper);
+      background-image:
+        linear-gradient(to right, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(to right, var(--grid-minor) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-minor) 1px, transparent 1px);
+      background-size: 64px 64px, 64px 64px, 16px 16px, 16px 16px;
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--vermilion);
+      outline-offset: 2px;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .app-shell {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 8px 14px 10px;
+      gap: 8px;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: rgba(245, 248, 253, 0.94);
+      border: 1px solid var(--ink-soft);
+      box-shadow: 0 1px 0 rgba(22, 59, 122, 0.08);
+      padding: 6px 12px;
+      border-radius: var(--radius);
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      font-family: var(--mono);
+      font-size: 12px;
+      text-decoration: none;
+      color: var(--ink-muted);
+      padding: 3px 7px;
+      border: 1px solid transparent;
+      border-radius: 3px;
+      transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .nav-link:hover {
+      color: var(--ink);
+      border-color: var(--ink-soft);
+      background: var(--paper);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-left: 8px;
+      border-left: 1px solid var(--grid-major);
+    }
+
+    .brand-mark {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink-strong);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      background: var(--paper-elevated);
+      border: 1px solid var(--ink-soft);
+      border-radius: 3px;
+      padding: 5px 9px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+      transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #edf3fc;
+      border-color: var(--ink);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--ink);
+      border-color: var(--ink-strong);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--ink-strong);
+      border-color: var(--ink-strong);
+    }
+
+    .btn-accent {
+      border-color: var(--vermilion);
+      color: var(--vermilion);
+      background: #fff8f7;
+    }
+
+    .btn-accent:hover:not(:disabled) {
+      background: #fdeceb;
+      border-color: #b53428;
+    }
+
+    .btn-active {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink-strong);
+    }
+
+    .btn-active:hover:not(:disabled) {
+      background: var(--ink-strong);
+    }
+
+    .btn-carve-active {
+      background: var(--vermilion);
+      color: #ffffff;
+      border-color: #b53428;
+    }
+
+    .btn-carve-active:hover:not(:disabled) {
+      background: #c03a2e;
+      border-color: #9e2d22;
+    }
+
+    /* Main Drafting Workspace */
+    .workspace {
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(350px, 470px);
+      gap: 10px;
+      min-height: 0;
+    }
+
+    /* 3D Drafting Stage */
+    .stage-panel {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: rgba(245, 248, 253, 0.9);
+      border: 1px solid var(--ink-soft);
+      border-radius: var(--radius);
+      min-height: 440px;
+      overflow: hidden;
+    }
+
+    .stage-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--grid-major);
+      background: rgba(255, 255, 255, 0.72);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      z-index: 2;
+    }
+
+    .stage-header strong {
+      color: var(--ink);
+      letter-spacing: 0.04em;
+    }
+
+    .hover-readout {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink);
+      background: var(--paper);
+      border: 1px solid var(--grid-major);
+      padding: 2px 7px;
+      border-radius: 3px;
+      min-height: 22px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hover-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ink-soft);
+    }
+
+    .hover-dot.carve {
+      background: var(--vermilion);
+    }
+
+    .hover-dot.restore {
+      background: var(--ink);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 300px;
+      touch-action: none;
+      user-select: none;
+      background:
+        radial-gradient(circle at 50% 48%, rgba(255, 255, 255, 0.8) 0%, rgba(233, 239, 247, 0.45) 70%);
+    }
+
+    #glCanvas, #fallbackCanvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    /* Corner registration ticks */
+    .reg-mark {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      pointer-events: none;
+      opacity: 0.55;
+    }
+    .reg-tl { top: 8px; left: 8px; border-top: 1.5px solid var(--ink); border-left: 1.5px solid var(--ink); }
+    .reg-tr { top: 8px; right: 8px; border-top: 1.5px solid var(--ink); border-right: 1.5px solid var(--ink); }
+    .reg-bl { bottom: 8px; left: 8px; border-bottom: 1.5px solid var(--ink); border-left: 1.5px solid var(--ink); }
+    .reg-br { bottom: 8px; right: 8px; border-bottom: 1.5px solid var(--ink); border-right: 1.5px solid var(--ink); }
+
+    /* Axis triad overlay */
+    .axis-triad {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      pointer-events: none;
+      background: rgba(245, 248, 253, 0.85);
+      border: 1px solid var(--grid-major);
+      border-radius: 3px;
+      padding: 4px 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--ink-muted);
+    }
+
+    .stage-hint-pill {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      pointer-events: none;
+      background: rgba(245, 248, 253, 0.88);
+      border: 1px solid var(--grid-major);
+      border-radius: 3px;
+      padding: 4px 8px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ink-muted);
+    }
+
+    /* Stage Bottom Toolbar */
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 7px 10px;
+      border-top: 1px solid var(--grid-major);
+      background: rgba(255, 255, 255, 0.86);
+      z-index: 2;
+    }
+
+    .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .segmented {
+      display: inline-flex;
+      border: 1px solid var(--ink-soft);
+      border-radius: 3px;
+      overflow: hidden;
+      background: var(--paper-elevated);
+    }
+
+    .segmented .btn {
+      border: none;
+      border-radius: 0;
+      border-right: 1px solid var(--grid-major);
+      padding: 5px 10px;
+    }
+
+    .segmented .btn:last-child {
+      border-right: none;
+    }
+
+    /* Right Panel: 3-View Orthographic Blueprint Sheet */
+    .blueprint-panel {
+      display: flex;
+      flex-direction: column;
+      background: var(--paper-card);
+      border: 1px solid var(--ink);
+      box-shadow: inset 0 0 0 2px var(--paper-card), inset 0 0 0 3px var(--grid-major);
+      border-radius: var(--radius);
+      padding: 12px;
+      gap: 10px;
+    }
+
+    .blueprint-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1.5px solid var(--ink);
+      padding-bottom: 6px;
+    }
+
+    .blueprint-header h2 {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-strong);
+    }
+
+    .match-badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 3px;
+      background: var(--paper);
+      border: 1px solid var(--ink-soft);
+      color: var(--ink);
+    }
+
+    .match-badge.solved {
+      background: #dcfce7;
+      border-color: var(--success);
+      color: var(--success);
+    }
+
+    /* 2x2 Architectural Third-Angle Projection Grid */
+    .ortho-sheet {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto auto;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .ortho-top { grid-column: 1; grid-row: 1; }
+    .ortho-titleblock { grid-column: 2; grid-row: 1; }
+    .ortho-front { grid-column: 1; grid-row: 2; }
+    .ortho-right { grid-column: 2; grid-row: 2; }
+
+    .view-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--ink-soft);
+      border-radius: 3px;
+      padding: 7px 8px 8px;
+      gap: 5px;
+    }
+
+    .view-card.matched {
+      border-color: var(--ink);
+      box-shadow: inset 0 0 0 1px rgba(22, 59, 122, 0.2);
+    }
+
+    .view-card-head {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: 0.05em;
+    }
+
+    .view-status {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .view-card.matched .view-status {
+      color: var(--success);
+    }
+
+    .proj-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 3px;
+      width: 100%;
+      max-width: 146px;
+      aspect-ratio: 1 / 1;
+      padding: 4px;
+      background: var(--paper);
+      border: 1px solid var(--ink);
+    }
+
+    .proj-cell {
+      position: relative;
+      border-radius: 1.5px;
+      border: 1px solid rgba(22, 59, 122, 0.16);
+      background: rgba(255, 255, 255, 0.7);
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.1s ease;
+    }
+
+    .proj-cell:hover {
+      box-shadow: 0 0 0 1.5px var(--ink);
+      z-index: 2;
+    }
+
+    /* 4 projection cell states */
+    .proj-cell.state-match {
+      background: var(--ink);
+      border-color: var(--ink-strong);
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.14),
+        rgba(255, 255, 255, 0.14) 2px,
+        transparent 2px,
+        transparent 5px
+      );
+    }
+
+    .proj-cell.state-extra {
+      background: var(--amber-soft);
+      border: 1.5px dashed var(--amber);
+      background-image: repeating-linear-gradient(
+        45deg,
+        rgba(217, 119, 6, 0.2),
+        rgba(217, 119, 6, 0.2) 2px,
+        transparent 2px,
+        transparent 5px
+      );
+    }
+
+    .proj-cell.state-missing {
+      background: var(--vermilion-soft);
+      border: 1.5px solid var(--vermilion);
+    }
+
+    .proj-cell.state-missing::after {
+      content: "!";
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--vermilion);
+    }
+
+    .proj-cell.state-empty {
+      background: rgba(255, 255, 255, 0.68);
+    }
+
+    .axis-foot {
+      width: 100%;
+      max-width: 146px;
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      color: var(--ink-muted);
+    }
+
+    /* Architectural Title Block inside top-right quadrant */
+    .title-block {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1.5px solid var(--ink);
+      background: #ffffff;
+      padding: 8px 9px;
+      font-family: var(--mono);
+      gap: 6px;
+    }
+
+    .tb-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      border-bottom: 1px solid var(--grid-major);
+      padding-bottom: 4px;
+    }
+
+    .tb-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .tb-label {
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+
+    .tb-val {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-strong);
+    }
+
+    .tb-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-strong);
+      line-height: 1.25;
+    }
+
+    .tb-sub {
+      font-family: var(--sans);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      line-height: 1.3;
+    }
+
+    .tb-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      border-top: 1px solid var(--ink);
+      border-bottom: 1px solid var(--ink);
+      padding: 5px 0;
+      text-align: center;
+    }
+
+    .tb-metric-val {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-strong);
+    }
+
+    .tb-stars {
+      color: var(--amber);
+      letter-spacing: 1px;
+    }
+
+    /* Legend & Quick Guide */
+    .legend-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 7px 9px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid var(--grid-major);
+      border-radius: 3px;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .legend-items {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 1.5px;
+      display: inline-block;
+    }
+    .swatch-match { background: var(--ink); border: 1px solid var(--ink-strong); }
+    .swatch-extra { background: var(--amber-soft); border: 1px dashed var(--amber); }
+    .swatch-missing { background: var(--vermilion-soft); border: 1px solid var(--vermilion); }
+
+    .campaign-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-top: 2px;
+    }
+
+    /* Solved Overlay inside Stage */
+    .solved-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(233, 239, 247, 0.76);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 10;
+    }
+
+    .solved-overlay.visible {
+      display: flex;
+    }
+
+    .solved-card {
+      width: 100%;
+      max-width: 380px;
+      background: #ffffff;
+      border: 2px solid var(--ink);
+      box-shadow: 6px 6px 0 rgba(22, 59, 122, 0.16);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: center;
+    }
+
+    .stamp-tag {
+      display: inline-block;
+      align-self: center;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--success);
+      border: 1.5px solid var(--success);
+      padding: 2px 10px;
+      border-radius: 2px;
+      text-transform: uppercase;
+    }
+
+    .solved-title {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 18px;
+      color: var(--ink-strong);
+    }
+
+    .solved-stars {
+      font-size: 24px;
+      letter-spacing: 4px;
+      color: var(--amber);
+      line-height: 1;
+    }
+
+    .solved-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--paper);
+      border: 1px solid var(--grid-major);
+      padding: 8px;
+      border-radius: 3px;
+      font-family: var(--mono);
+    }
+
+    .solved-stats span {
+      display: block;
+      font-size: 10px;
+      color: var(--ink-muted);
+    }
+
+    .solved-stats strong {
+      font-size: 14px;
+      color: var(--ink-strong);
+    }
+
+    .solved-note {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      line-height: 1.4;
+    }
+
+    .solved-actions {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    /* Level Drawer Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(14, 40, 87, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+    }
+
+    .modal-backdrop.visible {
+      display: flex;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 720px;
+      max-height: 85dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--paper-card);
+      border: 2px solid var(--ink);
+      border-radius: var(--radius);
+      box-shadow: 0 18px 40px rgba(14, 40, 87, 0.25);
+      overflow: hidden;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1.5px solid var(--ink);
+      background: #ffffff;
+    }
+
+    .modal-head h3 {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .level-grid {
+      padding: 12px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 8px;
+    }
+
+    .level-card {
+      text-align: left;
+      background: #ffffff;
+      border: 1px solid var(--ink-soft);
+      border-radius: 3px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color 0.12s ease, transform 0.08s ease;
+    }
+
+    .level-card:hover {
+      border-color: var(--ink);
+      transform: translateY(-1px);
+    }
+
+    .level-card.active {
+      border: 2px solid var(--ink);
+      background: #eef4fc;
+    }
+
+    .level-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ink-muted);
+    }
+
+    .level-card-name {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-strong);
+    }
+
+    .level-card-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ink-muted);
+    }
+
+    .level-mini-views {
+      display: flex;
+      gap: 4px;
+      margin-top: 2px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(14px);
+      background: var(--ink-strong);
+      color: #ffffff;
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 7px 14px;
+      border-radius: 3px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 40;
+    }
+
+    .toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Footer */
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 4px 4px 2px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .footer a {
+      color: var(--ink);
+      text-decoration: none;
+      border-bottom: 1px dotted var(--ink-soft);
+    }
+
+    .footer a:hover {
+      color: var(--vermilion);
+      border-bottom-color: var(--vermilion);
+    }
+
+    /* Responsive Mobile Layout (390px+) */
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .stage-panel {
+        min-height: 310px;
+      }
+
+      .canvas-wrap {
+        min-height: 250px;
+      }
+
+      .ortho-sheet {
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: auto auto;
+        gap: 6px;
+      }
+
+      .ortho-front { grid-column: 1; grid-row: 1; }
+      .ortho-right { grid-column: 2; grid-row: 1; }
+      .ortho-top   { grid-column: 3; grid-row: 1; }
+      .ortho-titleblock { grid-column: 1 / -1; grid-row: 2; }
+
+      .proj-grid {
+        max-width: 108px;
+        gap: 2px;
+        padding: 3px;
+      }
+
+      .axis-foot {
+        max-width: 108px;
+        font-size: 8.5px;
+      }
+
+      .stage-hint-pill {
+        display: none;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .app-shell {
+        padding: 6px 8px 8px;
+      }
+
+      .topbar {
+        padding: 6px 8px;
+      }
+
+      .brand {
+        padding-left: 6px;
+      }
+
+      .brand-title {
+        font-size: 12.5px;
+      }
+
+      .btn {
+        padding: 4px 7px;
+        font-size: 11px;
+      }
+
+      .blueprint-panel {
+        padding: 8px;
+      }
+
+      .view-card {
+        padding: 5px 4px 6px;
+      }
+
+      .view-card-head {
+        font-size: 9.5px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <a class="nav-link" href="https://mehditalebi.dev/">← mehditalebi.dev</a>
+        <a class="nav-link" href="../">All 10</a>
+        <div class="brand">
+          <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <polygon points="12,2 21,7 21,17 12,22 3,17 3,7" stroke="#163b7a" stroke-width="1.8" fill="#ffffff" />
+            <polyline points="3,7 12,12 21,7" stroke="#163b7a" stroke-width="1.5" />
+            <line x1="12" y1="12" x2="12" y2="22" stroke="#163b7a" stroke-width="1.5" />
+            <polygon points="12,2 21,7 12,12 3,7" fill="rgba(22,59,122,0.12)" />
+            <circle cx="16.5" cy="14.5" r="2.2" fill="#d9483b" />
+          </svg>
+          <h1 class="brand-title">Orthographic Carver</h1>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btnPuzzleList" class="btn" type="button" title="Browse all 14 blueprint puzzles">
+          <span id="puzzleBtnLabel">01/14 · Corner Pier</span> ▾
+        </button>
+        <button id="btnDaily" class="btn" type="button" title="Today's seeded daily challenge">Daily</button>
+        <button id="btnRandom" class="btn" type="button" title="Generate a fresh solvable 4×4×4 puzzle">Random</button>
+        <button id="btnShare" class="btn" type="button" title="Copy shareable puzzle URL (#p=...)">Share</button>
+        <button id="btnMute" class="btn" type="button" aria-pressed="false" title="Toggle Web Audio chisel sound">Sound: On</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Left: 3D WebGL Voxel Block -->
+      <section class="stage-panel" aria-label="3D Voxel Carving Stage">
+        <div class="stage-header">
+          <span><strong>4×4×4</strong> MONOLITH · DRAG TO ORBIT · SCROLL TO ZOOM</span>
+          <div id="hoverReadout" class="hover-readout" aria-live="polite">
+            <span id="hoverDot" class="hover-dot"></span>
+            <span id="hoverText">HOVER VOXEL TO CARVE</span>
+          </div>
+        </div>
+
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="glCanvas" tabindex="0" aria-label="Interactive 3D voxel block. Drag to orbit, click a voxel face to carve, Shift+click or right-click to restore."></canvas>
+          <canvas id="fallbackCanvas" hidden></canvas>
+
+          <div class="reg-mark reg-tl"></div>
+          <div class="reg-mark reg-tr"></div>
+          <div class="reg-mark reg-bl"></div>
+          <div class="reg-mark reg-br"></div>
+
+          <div class="axis-triad" aria-hidden="true">
+            <span style="color:#d9483b;font-weight:700">X</span>
+            <span style="color:#163b7a;font-weight:700">Y</span>
+            <span style="color:#5a6e8c;font-weight:700">Z</span>
+            <span>· 4×4×4</span>
+          </div>
+
+          <div class="stage-hint-pill">
+            Click: Carve · Right/Shift+Click: Restore · Hover Blueprint: Ray Guide
+          </div>
+
+          <!-- Solved Overlay -->
+          <div id="solvedOverlay" class="solved-overlay" role="dialog" aria-modal="false" aria-labelledby="solvedTitle">
+            <div class="solved-card">
+              <div class="stamp-tag">Projection Verified</div>
+              <h3 id="solvedTitle" class="solved-title">Blueprint Complete</h3>
+              <div id="solvedStars" class="solved-stars" aria-label="Star rating">★★★</div>
+              <div class="solved-stats">
+                <div><span>CUTS</span><strong id="statCuts">0</strong></div>
+                <div><span>PAR</span><strong id="statPar">0</strong></div>
+                <div><span>VOXELS</span><strong id="statVoxels">0</strong></div>
+              </div>
+              <p id="solvedNote" class="solved-note"></p>
+              <div class="solved-actions">
+                <button id="btnNextPuzzle" class="btn btn-primary" type="button">Next Puzzle →</button>
+                <button id="btnDismissSolved" class="btn" type="button">Orbit Block</button>
+                <button id="btnShareSolved" class="btn" type="button">Share</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-toolbar">
+          <div class="tool-group">
+            <div class="segmented" role="group" aria-label="Chisel mode">
+              <button id="modeCarve" class="btn btn-carve-active" type="button" aria-pressed="true" title="Carve voxels (Shortcut: C)">Carve</button>
+              <button id="modeRestore" class="btn" type="button" aria-pressed="false" title="Restore voxels (Shortcut: R)">Restore</button>
+            </div>
+            <button id="btnUndo" class="btn" type="button" disabled title="Undo last cut (Shortcut: Z)">Undo</button>
+            <button id="btnReset" class="btn" type="button" title="Reset to solid 4×4×4 block">Reset</button>
+            <button id="btnHint" class="btn" type="button" title="Pulse one extra voxel that needs carving (Shortcut: H)">Hint</button>
+          </div>
+
+          <div class="tool-group" role="group" aria-label="Camera orientation presets">
+            <button id="btnRotLeft" class="btn" type="button" title="Orbit -90°">⟲ 90°</button>
+            <button id="btnRotRight" class="btn" type="button" title="Orbit +90°">⟳ 90°</button>
+            <button id="btnSnapIso" class="btn" type="button" title="3/4 Architectural Isometric view">ISO</button>
+            <button id="btnSnapFront" class="btn" type="button" title="Align with Front view">FRONT</button>
+            <button id="btnSnapRight" class="btn" type="button" title="Align with Right view">RIGHT</button>
+            <button id="btnSnapTop" class="btn" type="button" title="Align with Top view">TOP</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: 3-View Orthographic Blueprint Sheet -->
+      <aside class="blueprint-panel" aria-label="Orthographic Projection Blueprints">
+        <div class="blueprint-header">
+          <h2>Orthographic Projections</h2>
+          <span id="matchBadge" class="match-badge">0 / 3 VIEWS</span>
+        </div>
+
+        <div class="ortho-sheet">
+          <!-- TOP View -->
+          <div class="view-card ortho-top" id="cardTop">
+            <div class="view-card-head">
+              <span>TOP (X×Z)</span>
+              <span class="view-status" id="statusTop">0/16</span>
+            </div>
+            <div class="proj-grid" id="gridTop" role="grid" aria-label="Top orthographic projection"></div>
+            <div class="axis-foot"><span>L (X0)</span><span>BACK↑ / FRONT↓</span><span>R (X3)</span></div>
+          </div>
+
+          <!-- Architectural Title Block -->
+          <div class="title-block ortho-titleblock">
+            <div class="tb-row">
+              <span class="tb-label" id="tbDwgLabel">DWG NO. 01/14</span>
+              <span class="tb-val" id="tbModeTag">CAMPAIGN</span>
+            </div>
+            <div>
+              <div class="tb-title" id="tbTitle">Corner Pier</div>
+              <div class="tb-sub" id="tbDesc">Carve the 4×4×4 block until all 3 shadows match.</div>
+            </div>
+            <div class="tb-metrics">
+              <div>
+                <div class="tb-label">CUTS / PAR</div>
+                <div class="tb-metric-val" id="tbCutsPar">0 / 28</div>
+              </div>
+              <div>
+                <div class="tb-label">BEST</div>
+                <div class="tb-metric-val tb-stars" id="tbBestStars">☆☆☆</div>
+              </div>
+              <div>
+                <div class="tb-label">STREAK</div>
+                <div class="tb-metric-val" id="tbStreak">0</div>
+              </div>
+            </div>
+            <div class="tb-row">
+              <span class="tb-label">VOXELS REMAINING</span>
+              <span class="tb-val" id="tbVoxels">64 / 64</span>
+            </div>
+          </div>
+
+          <!-- FRONT View -->
+          <div class="view-card ortho-front" id="cardFront">
+            <div class="view-card-head">
+              <span>FRONT (X×Y)</span>
+              <span class="view-status" id="statusFront">0/16</span>
+            </div>
+            <div class="proj-grid" id="gridFront" role="grid" aria-label="Front orthographic projection"></div>
+            <div class="axis-foot"><span>L (X0)</span><span>BTM / TOP</span><span>R (X3)</span></div>
+          </div>
+
+          <!-- RIGHT View -->
+          <div class="view-card ortho-right" id="cardRight">
+            <div class="view-card-head">
+              <span>RIGHT (Z×Y)</span>
+              <span class="view-status" id="statusRight">0/16</span>
+            </div>
+            <div class="proj-grid" id="gridRight" role="grid" aria-label="Right orthographic projection"></div>
+            <div class="axis-foot"><span>FRONT (Z3)</span><span></span><span>BACK (Z0)</span></div>
+          </div>
+        </div>
+
+        <div class="legend-bar">
+          <div class="legend-items">
+            <span class="legend-item"><span class="swatch swatch-match"></span>Matched</span>
+            <span class="legend-item"><span class="swatch swatch-extra"></span>Carve Extra</span>
+            <span class="legend-item"><span class="swatch swatch-missing"></span>Restore Missing</span>
+          </div>
+        </div>
+
+        <div class="campaign-strip">
+          <button id="btnPrev" class="btn" type="button">← Prev</button>
+          <span id="solvedCountLabel" style="font-family:var(--mono);font-size:11px;color:var(--ink-muted);">0 / 14 SOLVED</span>
+          <button id="btnNext" class="btn" type="button">Next →</button>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      <span>Built with Gemini 4 Hydrogen · <a href="https://mehditalebi.dev/">mehditalebi.dev</a></span>
+      <span id="shortcutLegend">Shortcuts: [C] Carve · [R] Restore · [Z] Undo · [H] Hint · [1-4] Views</span>
+    </footer>
+  </div>
+
+  <!-- Puzzle Selector Modal -->
+  <div id="levelModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3 id="modalTitle">Architectural Blueprint Archive (14 Puzzles)</h3>
+        <button id="btnCloseModal" class="btn" type="button">Close ✕</button>
+      </div>
+      <div id="levelGrid" class="level-grid"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const N = 4;
+      const STORAGE_PREFIX = "gemini-4-hydrogen:orthographic-carver:";
+
+      // -----------------------------------------------------------------------
+      // Voxel Grid Helpers (x: 0..3 left->right, y: 0..3 bottom->top, z: 0..3 back->front)
+      // -----------------------------------------------------------------------
+      function idx(x, y, z) {
+        return (x << 4) | (y << 2) | z;
+      }
+
+      function createFullGrid() {
+        return new Uint8Array(64).fill(1);
+      }
+
+      function cloneGrid(g) {
+        return new Uint8Array(g);
+      }
+
+      function countVoxels(g) {
+        let c = 0;
+        for (let i = 0; i < 64; i++) c += g[i];
+        return c;
+      }
+
+      function gridsEqual(a, b) {
+        for (let i = 0; i < 64; i++) {
+          if (a[i] !== b[i]) return false;
+        }
+        return true;
+      }
+
+      function isConnected(g) {
+        let start = -1;
+        let total = 0;
+        for (let i = 0; i < 64; i++) {
+          if (g[i]) {
+            if (start === -1) start = i;
+            total++;
+          }
+        }
+        if (total === 0) return false;
+        const visited = new Uint8Array(64);
+        const queue = [start];
+        visited[start] = 1;
+        let head = 0;
+        let seen = 0;
+        const dirs = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+        while (head < queue.length) {
+          const cur = queue[head++];
+          seen++;
+          const x = (cur >> 4) & 3;
+          const y = (cur >> 2) & 3;
+          const z = cur & 3;
+          for (let d = 0; d < 6; d++) {
+            const nx = x + dirs[d][0];
+            const ny = y + dirs[d][1];
+            const nz = z + dirs[d][2];
+            if (nx >= 0 && nx < 4 && ny >= 0 && ny < 4 && nz >= 0 && nz < 4) {
+              const ni = idx(nx, ny, nz);
+              if (g[ni] && !visited[ni]) {
+                visited[ni] = 1;
+                queue.push(ni);
+              }
+            }
+          }
+        }
+        return seen === total;
+      }
+
+      // Compute 3 orthographic projections:
+      // Front[row = 3-y][col = x]: any z
+      // Right[row = 3-y][col = 3-z]: any x (camera at +X looks toward -X: left is +Z (z=3), right is -Z (z=0))
+      // Top[row = z][col = x]: any y (back z=0 at top, front z=3 at bottom)
+      function computeProjections(g) {
+        const front = new Uint8Array(16);
+        const right = new Uint8Array(16);
+        const top = new Uint8Array(16);
+        for (let x = 0; x < 4; x++) {
+          for (let y = 0; y < 4; y++) {
+            for (let z = 0; z < 4; z++) {
+              if (!g[idx(x, y, z)]) continue;
+              front[(3 - y) * 4 + x] = 1;
+              right[(3 - y) * 4 + (3 - z)] = 1;
+              top[z * 4 + x] = 1;
+            }
+          }
+        }
+        return { front, right, top };
+      }
+
+      // Maximal shadow hull: every voxel whose 3 projections lie inside target's projections.
+      // Optimal minimum cuts to satisfy all 3 shadows = 64 - countVoxels(maximalHull).
+      function computeMaximalHull(projs) {
+        const hull = new Uint8Array(64);
+        for (let x = 0; x < 4; x++) {
+          for (let y = 0; y < 4; y++) {
+            if (!projs.front[(3 - y) * 4 + x]) continue;
+            for (let z = 0; z < 4; z++) {
+              if (!projs.right[(3 - y) * 4 + (3 - z)]) continue;
+              if (!projs.top[z * 4 + x]) continue;
+              hull[idx(x, y, z)] = 1;
+            }
+          }
+        }
+        return hull;
+      }
+
+      function gridToHex(g) {
+        let hex = "";
+        for (let i = 0; i < 64; i += 4) {
+          const nibble = (g[i] << 3) | (g[i + 1] << 2) | (g[i + 2] << 1) | g[i + 3];
+          hex += nibble.toString(16);
+        }
+        return hex;
+      }
+
+      function hexToGrid(hex) {
+        if (!/^[0-9a-fA-F]{16}$/.test(hex)) return null;
+        const g = new Uint8Array(64);
+        for (let c = 0; c < 16; c++) {
+          const nibble = parseInt(hex[c], 16);
+          const base = c * 4;
+          g[base]     = (nibble >> 3) & 1;
+          g[base + 1] = (nibble >> 2) & 1;
+          g[base + 2] = (nibble >> 1) & 1;
+          g[base + 3] = nibble & 1;
+        }
+        return g;
+      }
+
+      // -----------------------------------------------------------------------
+      // 14 Handcrafted Architectural Puzzles
+      // -----------------------------------------------------------------------
+      function buildGrid(predicate) {
+        const g = new Uint8Array(64);
+        for (let x = 0; x < 4; x++) {
+          for (let y = 0; y < 4; y++) {
+            for (let z = 0; z < 4; z++) {
+              if (predicate(x, y, z)) g[idx(x, y, z)] = 1;
+            }
+          }
+        }
+        return g;
+      }
+
+      const RAW_CAMPAIGN = [
+        {
+          id: "corner-pier",
+          name: "Corner Pier",
+          desc: "Carve away the upper front corner to reveal an L-shaped architectural pier.",
+          fn: (x, y, z) => (y <= 1) || (x <= 1 && z <= 1)
+        },
+        {
+          id: "archway-gate",
+          name: "Archway Gate",
+          desc: "A classic stone portal pierced cleanly from front to back.",
+          fn: (x, y, z) => (y >= 2) || (x === 0 || x === 3)
+        },
+        {
+          id: "cantilever",
+          name: "Cantilever",
+          desc: "An overhanging modernist slab anchored on a rear spine.",
+          fn: (x, y, z) => (y === 0 && z <= 1) || (z === 0 && y <= 3) || (y === 3 && z <= 3 && x >= 1) || (y === 3 && z <= 1)
+        },
+        {
+          id: "ziggurat",
+          name: "Stepped Ziggurat",
+          desc: "Four terraced levels ascending cleanly toward the back-left apex.",
+          fn: (x, y, z) => (x + y <= 3) && (z + y <= 3)
+        },
+        {
+          id: "twin-bridges",
+          name: "Twin Bridges",
+          desc: "Parallel colonnades linked overhead by a high skybridge.",
+          fn: (x, y, z) =>
+            ((x === 0 || x === 3) && (y <= 2)) ||
+            (y === 3 && (z === 1 || z === 2))
+        },
+        {
+          id: "cross-vault",
+          name: "Cross Vault",
+          desc: "Cruciform piers supporting a vaulted upper gallery.",
+          fn: (x, y, z) =>
+            (x === 1 || x === 2) && (z === 1 || z === 2) ? (y >= 2) : ((x === 1 || x === 2 || z === 1 || z === 2) && y <= 2)
+        },
+        {
+          id: "spiral-stair",
+          name: "Spiral Stair",
+          desc: "Quarter-turn steps climbing around an open central well.",
+          fn: (x, y, z) =>
+            (y === 0 && x <= 1 && z >= 2) ||
+            (y === 1 && x <= 1 && z <= 1) ||
+            (y === 2 && x >= 2 && z <= 1) ||
+            (y === 3 && x >= 2 && z >= 2) ||
+            (x === 1 && z === 2 && y <= 1) ||
+            (x === 1 && z === 1 && y >= 1 && y <= 2) ||
+            (x === 2 && z === 1 && y >= 2)
+        },
+        {
+          id: "hollow-frame",
+          name: "Hollow Frame",
+          desc: "Twelve perimeter beams form an open wireframe cube.",
+          fn: (x, y, z) =>
+            ((x === 0 || x === 3) && (y === 0 || y === 3)) ||
+            ((x === 0 || x === 3) && (z === 0 || z === 3)) ||
+            ((y === 0 || y === 3) && (z === 0 || z === 3))
+        },
+        {
+          id: "diagonal-wedge",
+          name: "Diagonal Wedge",
+          desc: "An inclined structural ribbon slicing diagonally across all three axes.",
+          fn: (x, y, z) => Math.abs((x + z) - (2 * y)) <= 1
+        },
+        {
+          id: "courtyard",
+          name: "Atrium Tower",
+          desc: "A low perimeter courtyard punctuated by an asymmetric corner tower.",
+          fn: (x, y, z) =>
+            (y === 0 && (x === 0 || x === 3 || z === 0 || z === 3)) ||
+            (x === 0 && z === 0 && y <= 3) ||
+            (x === 1 && z === 0 && y <= 2) ||
+            (x === 0 && z === 1 && y <= 1)
+        },
+        {
+          id: "tri-tunnel",
+          name: "Tri-Tunnel",
+          desc: "Three orthogonal shafts bore straight through the heart of the block.",
+          fn: (x, y, z) => {
+            const cx = (x === 1 || x === 2);
+            const cy = (y === 1 || y === 2);
+            const cz = (z === 1 || z === 2);
+            return !((cx && cy) || (cy && cz) || (cx && cz));
+          }
+        },
+        {
+          id: "mobius-notch",
+          name: "Notched Monolith",
+          desc: "Opposing recessed notches bridged by an interior keystone.",
+          fn: (x, y, z) =>
+            (x === 1 && y === 2 && z === 1) ||
+            !((x <= 1 && y >= 2 && z >= 1) || (x >= 2 && y <= 1 && z <= 2) || (x <= 1 && y <= 1 && z === 0) || (x >= 2 && y >= 2 && z === 3))
+        },
+        {
+          id: "floating-canopy",
+          name: "Parasol Canopy",
+          desc: "A broad cantilevered roof balanced atop a slender offset core.",
+          fn: (x, y, z) =>
+            (y === 3 && ((x >= 1 && z <= 2) || (x <= 1 && z === 3))) ||
+            (x === 2 && z === 1 && y >= 1 && y <= 2) ||
+            (y === 0 && x >= 1 && x <= 2 && z >= 1 && z <= 2)
+        },
+        {
+          id: "escher-twist",
+          name: "Escher Twist",
+          desc: "A continuous helical frame whose shadows mask its hollow center.",
+          fn: (x, y, z) =>
+            (y === 0 && (x === 0 || z === 3)) ||
+            (x === 3 && z === 3 && y <= 2) ||
+            (y === 3 && (x === 3 || z === 0)) ||
+            (x === 0 && z === 0 && y >= 1) ||
+            (y === 1 && x === 0 && z <= 1) ||
+            (y === 2 && x >= 2 && z === 3)
+        }
+      ];
+
+      function preparePuzzle(meta, grid, modeTag) {
+        const projs = computeProjections(grid);
+        const hull = computeMaximalHull(projs);
+        const hullCount = countVoxels(hull);
+        const par = Math.max(1, 64 - hullCount);
+        return {
+          id: meta.id,
+          name: meta.name,
+          desc: meta.desc,
+          modeTag,
+          grid,
+          projs,
+          par,
+          targetCount: countVoxels(grid),
+          hex: gridToHex(grid)
+        };
+      }
+
+      const CAMPAIGN_PUZZLES = RAW_CAMPAIGN.map((p) =>
+        preparePuzzle(p, buildGrid(p.fn), "CAMPAIGN")
+      );
+
+      // -----------------------------------------------------------------------
+      // Seeded PRNG & Procedural Solvable Puzzle Generator
+      // -----------------------------------------------------------------------
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function hashString(str) {
+        let h = 2166136261 >>> 0;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+      }
+
+      function getTodayKey() {
+        const d = new Date();
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const dd = String(d.getDate()).padStart(2, "0");
+        return `${yyyy}-${mm}-${dd}`;
+      }
+
+      function isNonTrivial(grid) {
+        const count = countVoxels(grid);
+        if (count < 18 || count > 44) return false;
+        if (!isConnected(grid)) return false;
+        const p = computeProjections(grid);
+        const sum = (arr) => arr.reduce((a, b) => a + b, 0);
+        const sf = sum(p.front), sr = sum(p.right), st = sum(p.top);
+        // Reject full 16/16 walls or ultra-sparse projections
+        if (sf < 7 || sf > 14 || sr < 7 || sr > 14 || st < 7 || st > 14) return false;
+        // Require at least two projections to differ from each other
+        let sameFR = true, sameFT = true;
+        for (let i = 0; i < 16; i++) {
+          if (p.front[i] !== p.right[i]) sameFR = false;
+          if (p.front[i] !== p.top[i]) sameFT = false;
+        }
+        if (sameFR && sameFT) return false;
+        return true;
+      }
+
+      function generateProceduralPuzzle(seed, labelPrefix, modeTag) {
+        for (let attempt = 0; attempt < 40; attempt++) {
+          const rand = mulberry32(seed + attempt * 7919);
+          const g = createFullGrid();
+          const cutPasses = 5 + Math.floor(rand() * 5);
+          for (let pass = 0; pass < cutPasses; pass++) {
+            const x0 = Math.floor(rand() * 4);
+            const y0 = Math.floor(rand() * 4);
+            const z0 = Math.floor(rand() * 4);
+            const w = 1 + Math.floor(rand() * 3);
+            const h = 1 + Math.floor(rand() * 3);
+            const d = 1 + Math.floor(rand() * 3);
+            const candidate = cloneGrid(g);
+            for (let x = x0; x < Math.min(4, x0 + w); x++) {
+              for (let y = y0; y < Math.min(4, y0 + h); y++) {
+                for (let z = z0; z < Math.min(4, z0 + d); z++) {
+                  candidate[idx(x, y, z)] = 0;
+                }
+              }
+            }
+            const cCount = countVoxels(candidate);
+            if (cCount >= 18 && isConnected(candidate)) {
+              g.set(candidate);
+            }
+          }
+          // Carve 2..5 single voxels for crisp architectural overhangs
+          const extraSingles = 2 + Math.floor(rand() * 5);
+          for (let s = 0; s < extraSingles; s++) {
+            const x = Math.floor(rand() * 4);
+            const y = Math.floor(rand() * 4);
+            const z = Math.floor(rand() * 4);
+            const k = idx(x, y, z);
+            if (!g[k]) continue;
+            g[k] = 0;
+            if (!isConnected(g) || countVoxels(g) < 18) g[k] = 1;
+          }
+          if (isNonTrivial(g)) {
+            return preparePuzzle(
+              {
+                id: `${modeTag.toLowerCase()}-${seed}`,
+                name: labelPrefix,
+                desc: "Procedurally carved blueprint verified for connectivity and 3-view parity."
+              },
+              g,
+              modeTag
+            );
+          }
+        }
+        // Deterministic safe fallback
+        return preparePuzzle(
+          {
+            id: `${modeTag.toLowerCase()}-fallback`,
+            name: labelPrefix,
+            desc: "Architectural study generated via constructive subtraction."
+          },
+          cloneGrid(CAMPAIGN_PUZZLES[seed % CAMPAIGN_PUZZLES.length].grid),
+          modeTag
+        );
+      }
+
+      // -----------------------------------------------------------------------
+      // Web Audio Chisel & Drafting Synthesizer (Lazy init inside gesture)
+      // -----------------------------------------------------------------------
+      class DraftingAudio {
+        constructor() {
+          this.ctx = null;
+          this.muted = localStorage.getItem(STORAGE_PREFIX + "muted") === "1";
+          this.noiseBuf = null;
+        }
+
+        ensure() {
+          if (this.muted) return null;
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            this.ctx = new AC();
+            const len = Math.floor(this.ctx.sampleRate * 0.08);
+            this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            const data = this.noiseBuf.getChannelData(0);
+            for (let i = 0; i < len; i++) {
+              data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.25));
+            }
+          }
+          if (this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          try {
+            localStorage.setItem(STORAGE_PREFIX + "muted", this.muted ? "1" : "0");
+          } catch (_) {}
+          return this.muted;
+        }
+
+        playCarve() {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const t = ctx.currentTime;
+
+          // Plaster/wood thud
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(195 + Math.random() * 30, t);
+          osc.frequency.exponentialRampToValueAtTime(72, t + 0.055);
+          gain.gain.setValueAtTime(0.18, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.065);
+
+          // Crisp chisel transient
+          if (this.noiseBuf) {
+            const src = ctx.createBufferSource();
+            src.buffer = this.noiseBuf;
+            const filter = ctx.createBiquadFilter();
+            filter.type = "bandpass";
+            filter.frequency.value = 1800;
+            filter.Q.value = 1.4;
+            const nGain = ctx.createGain();
+            nGain.gain.setValueAtTime(0.16, t);
+            nGain.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+            src.connect(filter).connect(nGain).connect(ctx.destination);
+            src.start(t);
+          }
+        }
+
+        playRestore() {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const t = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(240, t);
+          osc.frequency.exponentialRampToValueAtTime(420, t + 0.045);
+          gain.gain.setValueAtTime(0.12, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.06);
+        }
+
+        playTick() {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const t = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(760, t);
+          gain.gain.setValueAtTime(0.045, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.02);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.025);
+        }
+
+        playSolved() {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const t = ctx.currentTime;
+          const notes = [523.25, 659.25, 783.99, 987.77, 1174.66]; // C5 E5 G5 B5 D6
+          notes.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            const start = t + i * 0.065;
+            osc.type = i === notes.length - 1 ? "triangle" : "sine";
+            osc.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(0.001, start);
+            gain.gain.linearRampToValueAtTime(0.11, start + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.42);
+            osc.connect(gain).connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.45);
+          });
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // Minimal 4x4 Matrix & Vector Math for Raw WebGL1 + Raycasting
+      // -----------------------------------------------------------------------
+      function mat4Perspective(fovRad, aspect, near, far) {
+        const f = 1.0 / Math.tan(fovRad * 0.5);
+        const nf = 1 / (near - far);
+        return new Float32Array([
+          f / aspect, 0, 0, 0,
+          0, f, 0, 0,
+          0, 0, (far + near) * nf, -1,
+          0, 0, (2 * far * near) * nf, 0
+        ]);
+      }
+
+      function mat4LookAt(eye, target, up) {
+        let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+        let len = Math.hypot(zx, zy, zz) || 1;
+        zx /= len; zy /= len; zz /= len;
+
+        let xx = up[1] * zz - up[2] * zy;
+        let xy = up[2] * zx - up[0] * zz;
+        let xz = up[0] * zy - up[1] * zx;
+        len = Math.hypot(xx, xy, xz);
+        if (len < 1e-6) {
+          xx = 1; xy = 0; xz = 0;
+        } else {
+          xx /= len; xy /= len; xz /= len;
+        }
+
+        const yx = zy * xz - zz * xy;
+        const yy = zz * xx - zx * xz;
+        const yz = zx * xy - zy * xx;
+
+        return new Float32Array([
+          xx, yx, zx, 0,
+          xy, yy, zy, 0,
+          xz, yz, zz, 0,
+          -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+          -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+          -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
+          1
+        ]);
+      }
+
+      function mat4Mul(a, b) {
+        const out = new Float32Array(16);
+        for (let c = 0; c < 4; c++) {
+          for (let r = 0; r < 4; r++) {
+            out[c * 4 + r] =
+              a[0 * 4 + r] * b[c * 4 + 0] +
+              a[1 * 4 + r] * b[c * 4 + 1] +
+              a[2 * 4 + r] * b[c * 4 + 2] +
+              a[3 * 4 + r] * b[c * 4 + 3];
+          }
+        }
+        return out;
+      }
+
+      function mat4Invert(m) {
+        const inv = new Float32Array(16);
+        inv[0] = m[5]*m[10]*m[15] - m[5]*m[11]*m[14] - m[9]*m[6]*m[15] + m[9]*m[7]*m[14] + m[13]*m[6]*m[11] - m[13]*m[7]*m[10];
+        inv[4] = -m[4]*m[10]*m[15] + m[4]*m[11]*m[14] + m[8]*m[6]*m[15] - m[8]*m[7]*m[14] - m[12]*m[6]*m[11] + m[12]*m[7]*m[10];
+        inv[8] = m[4]*m[9]*m[15] - m[4]*m[11]*m[13] - m[8]*m[5]*m[15] + m[8]*m[7]*m[13] + m[12]*m[5]*m[11] - m[12]*m[7]*m[9];
+        inv[12] = -m[4]*m[9]*m[14] + m[4]*m[10]*m[13] + m[8]*m[5]*m[14] - m[8]*m[6]*m[13] - m[12]*m[5]*m[10] + m[12]*m[6]*m[9];
+
+        inv[1] = -m[1]*m[10]*m[15] + m[1]*m[11]*m[14] + m[9]*m[2]*m[15] - m[9]*m[3]*m[14] - m[13]*m[2]*m[11] + m[13]*m[3]*m[10];
+        inv[5] = m[0]*m[10]*m[15] - m[0]*m[11]*m[14] - m[8]*m[2]*m[15] + m[8]*m[3]*m[14] + m[12]*m[2]*m[11] - m[12]*m[3]*m[10];
+        inv[9] = -m[0]*m[9]*m[15] + m[0]*m[11]*m[13] + m[8]*m[1]*m[15] - m[8]*m[3]*m[13] - m[12]*m[1]*m[11] + m[12]*m[3]*m[9];
+        inv[13] = m[0]*m[9]*m[14] - m[0]*m[10]*m[13] - m[8]*m[1]*m[14] + m[8]*m[2]*m[13] + m[12]*m[1]*m[10] - m[12]*m[2]*m[9];
+
+        inv[2] = m[1]*m[6]*m[15] - m[1]*m[7]*m[14] - m[5]*m[2]*m[15] + m[5]*m[3]*m[14] + m[13]*m[2]*m[7] - m[13]*m[3]*m[6];
+        inv[6] = -m[0]*m[6]*m[15] + m[0]*m[7]*m[14] + m[4]*m[2]*m[15] - m[4]*m[3]*m[14] - m[12]*m[2]*m[7] + m[12]*m[3]*m[6];
+        inv[10] = m[0]*m[5]*m[15] - m[0]*m[7]*m[13] - m[4]*m[1]*m[15] + m[4]*m[3]*m[13] + m[12]*m[1]*m[7] - m[12]*m[3]*m[5];
+        inv[14] = -m[0]*m[5]*m[14] + m[0]*m[6]*m[13] + m[4]*m[1]*m[14] - m[4]*m[2]*m[13] - m[12]*m[1]*m[6] + m[12]*m[2]*m[5];
+
+        inv[3] = -m[1]*m[6]*m[11] + m[1]*m[7]*m[10] + m[5]*m[2]*m[11] - m[5]*m[3]*m[10] - m[9]*m[2]*m[7] + m[9]*m[3]*m[6];
+        inv[7] = m[0]*m[6]*m[11] - m[0]*m[7]*m[10] - m[4]*m[2]*m[11] + m[4]*m[3]*m[10] + m[8]*m[2]*m[7] - m[8]*m[3]*m[6];
+        inv[11] = -m[0]*m[5]*m[11] + m[0]*m[7]*m[9] + m[4]*m[1]*m[11] - m[4]*m[3]*m[9] - m[8]*m[1]*m[7] + m[8]*m[3]*m[5];
+        inv[15] = m[0]*m[5]*m[10] - m[0]*m[6]*m[9] - m[4]*m[1]*m[10] + m[4]*m[2]*m[9] + m[8]*m[1]*m[6] - m[8]*m[2]*m[5];
+
+        let det = m[0]*inv[0] + m[1]*inv[4] + m[2]*inv[8] + m[3]*inv[12];
+        if (Math.abs(det) < 1e-8) return null;
+        det = 1.0 / det;
+        for (let i = 0; i < 16; i++) inv[i] *= det;
+        return inv;
+      }
+
+      function unprojectPoint(invVP, ndcX, ndcY, ndcZ) {
+        const x = invVP[0]*ndcX + invVP[4]*ndcY + invVP[8]*ndcZ + invVP[12];
+        const y = invVP[1]*ndcX + invVP[5]*ndcY + invVP[9]*ndcZ + invVP[13];
+        const z = invVP[2]*ndcX + invVP[6]*ndcY + invVP[10]*ndcZ + invVP[14];
+        const w = invVP[3]*ndcX + invVP[7]*ndcY + invVP[11]*ndcZ + invVP[15];
+        return [x / w, y / w, z / w];
+      }
+
+      // -----------------------------------------------------------------------
+      // Ray-Voxel & Plinth Picker
+      // -----------------------------------------------------------------------
+      function intersectRayAABB(origin, dir, minB, maxB) {
+        let tmin = -Infinity;
+        let tmax = Infinity;
+        let hitNormal = [0, 0, 0];
+        for (let axis = 0; axis < 3; axis++) {
+          const o = origin[axis];
+          const d = dir[axis];
+          if (Math.abs(d) < 1e-8) {
+            if (o < minB[axis] || o > maxB[axis]) return null;
+          } else {
+            let t1 = (minB[axis] - o) / d;
+            let t2 = (maxB[axis] - o) / d;
+            let n = [0, 0, 0];
+            n[axis] = -1;
+            if (t1 > t2) {
+              const tmp = t1; t1 = t2; t2 = tmp;
+              n[axis] = 1;
+            }
+            if (t1 > tmin) {
+              tmin = t1;
+              hitNormal = n;
+            }
+            if (t2 < tmax) tmax = t2;
+            if (tmin > tmax) return null;
+          }
+        }
+        if (tmax < 0) return null;
+        return { t: tmin >= 0 ? tmin : tmax, normal: hitNormal };
+      }
+
+      function pickVoxel(grid, invVP, ndcX, ndcY) {
+        if (!invVP) return null;
+        const pNear = unprojectPoint(invVP, ndcX, ndcY, -1);
+        const pFar  = unprojectPoint(invVP, ndcX, ndcY, 1);
+        const dir = [pFar[0] - pNear[0], pFar[1] - pNear[1], pFar[2] - pNear[2]];
+        const len = Math.hypot(dir[0], dir[1], dir[2]) || 1;
+        dir[0] /= len; dir[1] /= len; dir[2] /= len;
+
+        let best = null;
+        for (let x = 0; x < 4; x++) {
+          for (let y = 0; y < 4; y++) {
+            for (let z = 0; z < 4; z++) {
+              if (!grid[idx(x, y, z)]) continue;
+              const minB = [x - 2, y - 2, z - 2];
+              const maxB = [x - 1, y - 1, z - 1];
+              const hit = intersectRayAABB(pNear, dir, minB, maxB);
+              if (hit && (!best || hit.t < best.t)) {
+                best = { x, y, z, normal: hit.normal, t: hit.t, onFloor: false };
+              }
+            }
+          }
+        }
+
+        // Fallback: intersect base plinth y = -2 so user can still restore onto floor
+        if (!best && Math.abs(dir[1]) > 1e-5) {
+          const tFloor = (-2 - pNear[1]) / dir[1];
+          if (tFloor > 0) {
+            const hx = pNear[0] + dir[0] * tFloor;
+            const hz = pNear[2] + dir[2] * tFloor;
+            const gx = Math.floor(hx + 2);
+            const gz = Math.floor(hz + 2);
+            if (gx >= 0 && gx < 4 && gz >= 0 && gz < 4) {
+              best = { x: gx, y: -1, z: gz, normal: [0, 1, 0], t: tFloor, onFloor: true };
+            }
+          }
+        }
+        return best;
+      }
+
+      // -----------------------------------------------------------------------
+      // Raw WebGL1 Renderer + Painter's Algorithm Canvas2D Fallback
+      // -----------------------------------------------------------------------
+      const FACES = [
+        // +X
+        { n: [1, 0, 0], u: [0, 1, 0], v: [0, 0, -1], corners: [[1,0,1],[1,0,0],[1,1,0],[1,1,1]] },
+        // -X
+        { n: [-1, 0, 0], u: [0, 1, 0], v: [0, 0, 1], corners: [[0,0,0],[0,0,1],[0,1,1],[0,1,0]] },
+        // +Y
+        { n: [0, 1, 0], u: [1, 0, 0], v: [0, 0, 1], corners: [[0,1,1],[1,1,1],[1,1,0],[0,1,0]] },
+        // -Y
+        { n: [0, -1, 0], u: [1, 0, 0], v: [0, 0, -1], corners: [[0,0,0],[1,0,0],[1,0,1],[0,0,1]] },
+        // +Z
+        { n: [0, 0, 1], u: [1, 0, 0], v: [0, 1, 0], corners: [[0,0,1],[1,0,1],[1,1,1],[0,1,1]] },
+        // -Z
+        { n: [0, 0, -1], u: [-1, 0, 0], v: [0, 1, 0], corners: [[1,0,0],[0,0,0],[0,1,0],[1,1,0]] }
+      ];
+
+      function computeCornerAO(grid, x, y, z, n, corner) {
+        // Check 3 neighbor offsets tangent to the face at this corner
+        const dx = corner[0] === 1 ? 1 : -1;
+        const dy = corner[1] === 1 ? 1 : -1;
+        const dz = corner[2] === 1 ? 1 : -1;
+
+        const occ = (ox, oy, oz) => {
+          const nx = x + ox, ny = y + oy, nz = z + oz;
+          if (nx < 0 || nx > 3 || ny < 0 || ny > 3 || nz < 0 || nz > 3) return 0;
+          return grid[idx(nx, ny, nz)];
+        };
+
+        let s1 = 0, s2 = 0, c = 0;
+        if (n[0] !== 0) {
+          s1 = occ(n[0], dy, 0);
+          s2 = occ(n[0], 0, dz);
+          c  = occ(n[0], dy, dz);
+        } else if (n[1] !== 0) {
+          s1 = occ(dx, n[1], 0);
+          s2 = occ(0, n[1], dz);
+          c  = occ(dx, n[1], dz);
+        } else {
+          s1 = occ(dx, 0, n[2]);
+          s2 = occ(0, dy, n[2]);
+          c  = occ(dx, dy, n[2]);
+        }
+        const aoVal = (s1 && s2) ? 0 : (3 - (s1 + s2 + c));
+        return 0.55 + (aoVal / 3) * 0.45;
+      }
+
+      class VoxelStageRenderer {
+        constructor(glCanvas, fallbackCanvas) {
+          this.glCanvas = glCanvas;
+          this.fallbackCanvas = fallbackCanvas;
+          this.gl = glCanvas.getContext("webgl", { antialias: true, alpha: true }) ||
+                    glCanvas.getContext("experimental-webgl", { antialias: true, alpha: true });
+
+          this.meshCount = 0;
+          this.lineCount = 0;
+          this.particleLineCount = 0;
+          this.particles = [];
+          this.lastVP = null;
+          this.lastInvVP = null;
+
+          if (this.gl) {
+            this.initGL();
+          } else {
+            this.glCanvas.hidden = true;
+            this.fallbackCanvas.hidden = false;
+            this.ctx2d = this.fallbackCanvas.getContext("2d");
+          }
+        }
+
+        initGL() {
+          const gl = this.gl;
+          const vsMesh = `
+            attribute vec3 aPos;
+            attribute vec3 aNormal;
+            attribute float aAO;
+            attribute float aHi;
+            uniform mat4 uVP;
+            varying vec3 vNormal;
+            varying float vAO;
+            varying float vHi;
+            void main() {
+              gl_Position = uVP * vec4(aPos, 1.0);
+              vNormal = aNormal;
+              vAO = aAO;
+              vHi = aHi;
+            }
+          `;
+          const fsMesh = `
+            precision mediump float;
+            varying vec3 vNormal;
+            varying float vAO;
+            varying float vHi;
+            void main() {
+              vec3 n = normalize(vNormal);
+              vec3 keyDir = normalize(vec3(0.52, 0.85, 0.62));
+              vec3 fillDir = normalize(vec3(-0.65, 0.25, -0.55));
+              float key = max(dot(n, keyDir), 0.0);
+              float fill = max(dot(n, fillDir), 0.0);
+
+              vec3 lit = vec3(0.79, 0.85, 0.94)
+                + key * vec3(0.21, 0.16, 0.07)
+                + fill * vec3(0.05, 0.07, 0.10);
+              lit *= vAO;
+
+              if (vHi > 2.5) {
+                // Hint amber pulse
+                lit = mix(lit, vec3(0.95, 0.62, 0.07), 0.55);
+              } else if (vHi > 1.5) {
+                // Blueprint ray beam highlight (cobalt)
+                lit = mix(lit, vec3(0.14, 0.36, 0.78), 0.42);
+              } else if (vHi > 0.5) {
+                // Carve hover highlight (vermilion)
+                lit = mix(lit, vec3(0.85, 0.28, 0.23), 0.48);
+              }
+              gl_FragColor = vec4(clamp(lit, 0.0, 1.0), 1.0);
+            }
+          `;
+
+          const vsLine = `
+            attribute vec3 aPos;
+            attribute vec4 aCol;
+            uniform mat4 uVP;
+            varying vec4 vCol;
+            void main() {
+              gl_Position = uVP * vec4(aPos, 1.0);
+              vCol = aCol;
+            }
+          `;
+          const fsLine = `
+            precision mediump float;
+            varying vec4 vCol;
+            void main() {
+              gl_FragColor = vCol;
+            }
+          `;
+
+          this.meshProg = this.createProgram(vsMesh, fsMesh);
+          this.lineProg = this.createProgram(vsLine, fsLine);
+
+          this.meshVBO = gl.createBuffer();
+          this.lineVBO = gl.createBuffer();
+          this.partVBO = gl.createBuffer();
+
+          gl.enable(gl.DEPTH_TEST);
+          gl.enable(gl.CULL_FACE);
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+          gl.enable(gl.POLYGON_OFFSET_FILL);
+          gl.polygonOffset(1.0, 1.0);
+        }
+
+        createProgram(vsSrc, fsSrc) {
+          const gl = this.gl;
+          const compile = (type, src) => {
+            const s = gl.createShader(type);
+            gl.shaderSource(s, src);
+            gl.compileShader(s);
+            return s;
+          };
+          const p = gl.createProgram();
+          gl.attachShader(p, compile(gl.VERTEX_SHADER, vsSrc));
+          gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fsSrc));
+          gl.linkProgram(p);
+          return p;
+        }
+
+        spawnChips(vx, vy, vz, isCarve) {
+          if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+          const cx = vx - 1.5, cy = vy - 1.5, cz = vz - 1.5;
+          for (let i = 0; i < 12; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 1.4 + Math.random() * 2.2;
+            this.particles.push({
+              x: cx + (Math.random() - 0.5) * 0.5,
+              y: cy + (Math.random() - 0.5) * 0.5,
+              z: cz + (Math.random() - 0.5) * 0.5,
+              vx: Math.cos(ang) * spd,
+              vy: 1.5 + Math.random() * 2.5,
+              vz: Math.sin(ang) * spd,
+              life: 0.42,
+              maxLife: 0.42,
+              color: isCarve ? [0.85, 0.28, 0.23] : [0.09, 0.23, 0.48]
+            });
+          }
+        }
+
+        rebuild(grid, hoverTarget, mode, beamMatcher, hintVoxel) {
+          if (!this.gl) return;
+          const gl = this.gl;
+
+          // Build triangle mesh for occupied voxels
+          const mVerts = [];
+          const lVerts = [];
+
+          const addLine = (p1, p2, col) => {
+            lVerts.push(p1[0], p1[1], p1[2], col[0], col[1], col[2], col[3]);
+            lVerts.push(p2[0], p2[1], p2[2], col[0], col[1], col[2], col[3]);
+          };
+
+          const addBoxWire = (minX, minY, minZ, maxX, maxY, maxZ, col) => {
+            const c = [
+              [minX, minY, minZ], [maxX, minY, minZ], [maxX, maxY, minZ], [minX, maxY, minZ],
+              [minX, minY, maxZ], [maxX, minY, maxZ], [maxX, maxY, maxZ], [minX, maxY, maxZ]
+            ];
+            const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+            for (let i = 0; i < edges.length; i++) {
+              addLine(c[edges[i][0]], c[edges[i][1]], col);
+            }
+          };
+
+          const inkEdge = [0.086, 0.231, 0.478, 0.72];
+          for (let x = 0; x < 4; x++) {
+            for (let y = 0; y < 4; y++) {
+              for (let z = 0; z < 4; z++) {
+                if (!grid[idx(x, y, z)]) continue;
+
+                let hi = 0;
+                if (hintVoxel && hintVoxel.x === x && hintVoxel.y === y && hintVoxel.z === z) {
+                  hi = 3;
+                } else if (beamMatcher && beamMatcher(x, y, z)) {
+                  hi = 2;
+                } else if (mode === "carve" && hoverTarget && !hoverTarget.onFloor &&
+                  hoverTarget.x === x && hoverTarget.y === y && hoverTarget.z === z) {
+                  hi = 1;
+                }
+
+                for (let f = 0; f < 6; f++) {
+                  const face = FACES[f];
+                  const nx = x + face.n[0];
+                  const ny = y + face.n[1];
+                  const nz = z + face.n[2];
+                  if (nx >= 0 && nx < 4 && ny >= 0 && ny < 4 && nz >= 0 && nz < 4 && grid[idx(nx, ny, nz)]) {
+                    continue;
+                  }
+
+                  const pts = [];
+                  const aos = [];
+                  for (let k = 0; k < 4; k++) {
+                    const corner = face.corners[k];
+                    pts.push([x - 2 + corner[0], y - 2 + corner[1], z - 2 + corner[2]]);
+                    aos.push(computeCornerAO(grid, x, y, z, face.n, corner));
+                  }
+
+                  const triIdx = [0, 1, 2, 0, 2, 3];
+                  for (let t = 0; t < 6; t++) {
+                    const vi = triIdx[t];
+                    mVerts.push(
+                      pts[vi][0], pts[vi][1], pts[vi][2],
+                      face.n[0], face.n[1], face.n[2],
+                      aos[vi], hi
+                    );
+                  }
+
+                  // Face border lines
+                  for (let e = 0; e < 4; e++) {
+                    addLine(pts[e], pts[(e + 1) % 4], inkEdge);
+                  }
+                }
+              }
+            }
+          }
+
+          // 4x4x4 Bounding drafting cage & base plinth grid
+          addBoxWire(-2.004, -2.004, -2.004, 2.004, 2.004, 2.004, [0.45, 0.56, 0.72, 0.42]);
+          const gridCol = [0.52, 0.63, 0.78, 0.45];
+          for (let i = 0; i <= 4; i++) {
+            const p = -2 + i;
+            addLine([p, -2.01, -2], [p, -2.01, 2], gridCol);
+            addLine([-2, -2.01, p], [2, -2.01, p], gridCol);
+          }
+
+          // Restore target ghost wireframe
+          if (mode === "restore" && hoverTarget) {
+            const tx = hoverTarget.onFloor ? hoverTarget.x : hoverTarget.x + hoverTarget.normal[0];
+            const ty = hoverTarget.onFloor ? 0 : hoverTarget.y + hoverTarget.normal[1];
+            const tz = hoverTarget.onFloor ? hoverTarget.z : hoverTarget.z + hoverTarget.normal[2];
+            if (tx >= 0 && tx < 4 && ty >= 0 && ty < 4 && tz >= 0 && tz < 4 && !grid[idx(tx, ty, tz)]) {
+              addBoxWire(tx - 2, ty - 2, tz - 2, tx - 1, ty - 1, tz - 1, [0.086, 0.231, 0.478, 0.95]);
+            }
+          }
+
+          const mArr = new Float32Array(mVerts);
+          gl.bindBuffer(gl.ARRAY_BUFFER, this.meshVBO);
+          gl.bufferData(gl.ARRAY_BUFFER, mArr, gl.DYNAMIC_DRAW);
+          this.meshCount = mVerts.length / 8;
+
+          const lArr = new Float32Array(lVerts);
+          gl.bindBuffer(gl.ARRAY_BUFFER, this.lineVBO);
+          gl.bufferData(gl.ARRAY_BUFFER, lArr, gl.DYNAMIC_DRAW);
+          this.lineCount = lVerts.length / 7;
+        }
+
+        render(grid, yaw, pitch, fovDeg, dist, hoverTarget, mode, dt) {
+          const eye = [
+            dist * Math.cos(pitch) * Math.sin(yaw),
+            dist * Math.sin(pitch),
+            dist * Math.cos(pitch) * Math.cos(yaw)
+          ];
+
+          if (!this.gl) {
+            this.renderFallback2D(grid, eye, fovDeg, dist, hoverTarget, mode);
+            return;
+          }
+
+          const gl = this.gl;
+          const canvas = this.glCanvas;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
+          const h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+          if (canvas.width !== w || canvas.height !== h) {
+            canvas.width = w;
+            canvas.height = h;
+          }
+          gl.viewport(0, 0, w, h);
+          gl.clearColor(0, 0, 0, 0);
+          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+          const proj = mat4Perspective((fovDeg * Math.PI) / 180, w / h, 0.2, 120);
+          const view = mat4LookAt(eye, [0, 0, 0], [0, 1, 0]);
+          const vp = mat4Mul(proj, view);
+          this.lastVP = vp;
+          this.lastInvVP = mat4Invert(vp);
+
+          // Draw mesh
+          if (this.meshCount > 0) {
+            gl.useProgram(this.meshProg);
+            gl.uniformMatrix4fv(gl.getUniformLocation(this.meshProg, "uVP"), false, vp);
+            gl.bindBuffer(gl.ARRAY_BUFFER, this.meshVBO);
+            const stride = 8 * 4;
+            const bindAttr = (name, size, offset) => {
+              const loc = gl.getAttribLocation(this.meshProg, name);
+              if (loc >= 0) {
+                gl.enableVertexAttribArray(loc);
+                gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, offset * 4);
+              }
+            };
+            bindAttr("aPos", 3, 0);
+            bindAttr("aNormal", 3, 3);
+            bindAttr("aAO", 1, 6);
+            bindAttr("aHi", 1, 7);
+            gl.drawArrays(gl.TRIANGLES, 0, this.meshCount);
+          }
+
+          // Draw drafting lines
+          if (this.lineCount > 0) {
+            gl.useProgram(this.lineProg);
+            gl.uniformMatrix4fv(gl.getUniformLocation(this.lineProg, "uVP"), false, vp);
+            gl.bindBuffer(gl.ARRAY_BUFFER, this.lineVBO);
+            const stride = 7 * 4;
+            const pLoc = gl.getAttribLocation(this.lineProg, "aPos");
+            const cLoc = gl.getAttribLocation(this.lineProg, "aCol");
+            gl.enableVertexAttribArray(pLoc);
+            gl.vertexAttribPointer(pLoc, 3, gl.FLOAT, false, stride, 0);
+            gl.enableVertexAttribArray(cLoc);
+            gl.vertexAttribPointer(cLoc, 4, gl.FLOAT, false, stride, 12);
+            gl.drawArrays(gl.LINES, 0, this.lineCount);
+          }
+
+          // Update & draw plaster chip particles
+          if (this.particles.length > 0) {
+            const pVerts = [];
+            const next = [];
+            for (let i = 0; i < this.particles.length; i++) {
+              const p = this.particles[i];
+              p.life -= dt;
+              if (p.life <= 0) continue;
+              p.vy -= 9.5 * dt;
+              p.x += p.vx * dt;
+              p.y += p.vy * dt;
+              p.z += p.vz * dt;
+              next.push(p);
+              const alpha = Math.max(0, p.life / p.maxLife);
+              const s = 0.09;
+              pVerts.push(p.x - s, p.y, p.z, p.color[0], p.color[1], p.color[2], alpha);
+              pVerts.push(p.x + s, p.y + s * 0.7, p.z + s * 0.5, p.color[0], p.color[1], p.color[2], alpha);
+            }
+            this.particles = next;
+            if (pVerts.length > 0) {
+              gl.useProgram(this.lineProg);
+              gl.uniformMatrix4fv(gl.getUniformLocation(this.lineProg, "uVP"), false, vp);
+              gl.bindBuffer(gl.ARRAY_BUFFER, this.partVBO);
+              gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pVerts), gl.DYNAMIC_DRAW);
+              const stride = 7 * 4;
+              const pLoc = gl.getAttribLocation(this.lineProg, "aPos");
+              const cLoc = gl.getAttribLocation(this.lineProg, "aCol");
+              gl.enableVertexAttribArray(pLoc);
+              gl.vertexAttribPointer(pLoc, 3, gl.FLOAT, false, stride, 0);
+              gl.enableVertexAttribArray(cLoc);
+              gl.vertexAttribPointer(cLoc, 4, gl.FLOAT, false, stride, 12);
+              gl.drawArrays(gl.LINES, 0, pVerts.length / 7);
+            }
+          }
+        }
+
+        renderFallback2D(grid, eye, fovDeg, dist, hoverTarget, mode) {
+          const canvas = this.fallbackCanvas;
+          const ctx = this.ctx2d;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
+          const h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+          if (canvas.width !== w || canvas.height !== h) {
+            canvas.width = w;
+            canvas.height = h;
+          }
+          ctx.clearRect(0, 0, w, h);
+          const proj = mat4Perspective((fovDeg * Math.PI) / 180, w / h, 0.2, 120);
+          const view = mat4LookAt(eye, [0, 0, 0], [0, 1, 0]);
+          const vp = mat4Mul(proj, view);
+          this.lastVP = vp;
+          this.lastInvVP = mat4Invert(vp);
+
+          const project = (pt) => {
+            const x = vp[0]*pt[0] + vp[4]*pt[1] + vp[8]*pt[2] + vp[12];
+            const y = vp[1]*pt[0] + vp[5]*pt[1] + vp[9]*pt[2] + vp[13];
+            const cw = vp[3]*pt[0] + vp[7]*pt[1] + vp[11]*pt[2] + vp[15];
+            return [(x / cw * 0.5 + 0.5) * w, (-y / cw * 0.5 + 0.5) * h];
+          };
+
+          const quads = [];
+          for (let x = 0; x < 4; x++) {
+            for (let y = 0; y < 4; y++) {
+              for (let z = 0; z < 4; z++) {
+                if (!grid[idx(x, y, z)]) continue;
+                for (let f = 0; f < 6; f++) {
+                  const face = FACES[f];
+                  const nx = x + face.n[0], ny = y + face.n[1], nz = z + face.n[2];
+                  if (nx >= 0 && nx < 4 && ny >= 0 && ny < 4 && nz >= 0 && nz < 4 && grid[idx(nx, ny, nz)]) continue;
+                  const cx = x - 1.5 + face.n[0] * 0.5;
+                  const cy = y - 1.5 + face.n[1] * 0.5;
+                  const cz = z - 1.5 + face.n[2] * 0.5;
+                  const vx = eye[0] - cx, vy = eye[1] - cy, vz = eye[2] - cz;
+                  if (vx * face.n[0] + vy * face.n[1] + vz * face.n[2] <= 0) continue;
+                  const d2 = vx * vx + vy * vy + vz * vz;
+                  const pts = face.corners.map((c) => project([x - 2 + c[0], y - 2 + c[1], z - 2 + c[2]]));
+                  const shade = face.n[1] > 0 ? "#f8fbff" : (face.n[0] !== 0 ? "#dce6f5" : "#eaf1fb");
+                  const isHi = mode === "carve" && hoverTarget && !hoverTarget.onFloor &&
+                    hoverTarget.x === x && hoverTarget.y === y && hoverTarget.z === z;
+                  quads.push({ d2, pts, fill: isHi ? "#f5b8b2" : shade });
+                }
+              }
+            }
+          }
+          quads.sort((a, b) => b.d2 - a.d2);
+          ctx.lineWidth = 1.2 * dpr;
+          ctx.strokeStyle = "#163b7a";
+          for (let i = 0; i < quads.length; i++) {
+            const q = quads[i];
+            ctx.beginPath();
+            ctx.moveTo(q.pts[0][0], q.pts[0][1]);
+            for (let k = 1; k < 4; k++) ctx.lineTo(q.pts[k][0], q.pts[k][1]);
+            ctx.closePath();
+            ctx.fillStyle = q.fill;
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // Game Controller & Persistence
+      // -----------------------------------------------------------------------
+      const audio = new DraftingAudio();
+
+      const el = {
+        glCanvas: document.getElementById("glCanvas"),
+        fallbackCanvas: document.getElementById("fallbackCanvas"),
+        canvasWrap: document.getElementById("canvasWrap"),
+        hoverDot: document.getElementById("hoverDot"),
+        hoverText: document.getElementById("hoverText"),
+        solvedOverlay: document.getElementById("solvedOverlay"),
+        solvedTitle: document.getElementById("solvedTitle"),
+        solvedStars: document.getElementById("solvedStars"),
+        statCuts: document.getElementById("statCuts"),
+        statPar: document.getElementById("statPar"),
+        statVoxels: document.getElementById("statVoxels"),
+        solvedNote: document.getElementById("solvedNote"),
+        btnNextPuzzle: document.getElementById("btnNextPuzzle"),
+        btnDismissSolved: document.getElementById("btnDismissSolved"),
+        btnShareSolved: document.getElementById("btnShareSolved"),
+        btnPuzzleList: document.getElementById("btnPuzzleList"),
+        puzzleBtnLabel: document.getElementById("puzzleBtnLabel"),
+        btnDaily: document.getElementById("btnDaily"),
+        btnRandom: document.getElementById("btnRandom"),
+        btnShare: document.getElementById("btnShare"),
+        btnMute: document.getElementById("btnMute"),
+        modeCarve: document.getElementById("modeCarve"),
+        modeRestore: document.getElementById("modeRestore"),
+        btnUndo: document.getElementById("btnUndo"),
+        btnReset: document.getElementById("btnReset"),
+        btnHint: document.getElementById("btnHint"),
+        btnRotLeft: document.getElementById("btnRotLeft"),
+        btnRotRight: document.getElementById("btnRotRight"),
+        btnSnapIso: document.getElementById("btnSnapIso"),
+        btnSnapFront: document.getElementById("btnSnapFront"),
+        btnSnapRight: document.getElementById("btnSnapRight"),
+        btnSnapTop: document.getElementById("btnSnapTop"),
+        matchBadge: document.getElementById("matchBadge"),
+        gridTop: document.getElementById("gridTop"),
+        gridFront: document.getElementById("gridFront"),
+        gridRight: document.getElementById("gridRight"),
+        cardTop: document.getElementById("cardTop"),
+        cardFront: document.getElementById("cardFront"),
+        cardRight: document.getElementById("cardRight"),
+        statusTop: document.getElementById("statusTop"),
+        statusFront: document.getElementById("statusFront"),
+        statusRight: document.getElementById("statusRight"),
+        tbDwgLabel: document.getElementById("tbDwgLabel"),
+        tbModeTag: document.getElementById("tbModeTag"),
+        tbTitle: document.getElementById("tbTitle"),
+        tbDesc: document.getElementById("tbDesc"),
+        tbCutsPar: document.getElementById("tbCutsPar"),
+        tbBestStars: document.getElementById("tbBestStars"),
+        tbStreak: document.getElementById("tbStreak"),
+        tbVoxels: document.getElementById("tbVoxels"),
+        btnPrev: document.getElementById("btnPrev"),
+        btnNext: document.getElementById("btnNext"),
+        solvedCountLabel: document.getElementById("solvedCountLabel"),
+        levelModal: document.getElementById("levelModal"),
+        levelGrid: document.getElementById("levelGrid"),
+        btnCloseModal: document.getElementById("btnCloseModal"),
+        toast: document.getElementById("toast")
+      };
+
+      const renderer = new VoxelStageRenderer(el.glCanvas, el.fallbackCanvas);
+
+      function loadProgress() {
+        try {
+          const raw = localStorage.getItem(STORAGE_PREFIX + "progress");
+          if (raw) return JSON.parse(raw);
+        } catch (_) {}
+        return { solved: {}, streak: 0, lastDaily: "" };
+      }
+
+      function saveProgress() {
+        try {
+          localStorage.setItem(STORAGE_PREFIX + "progress", JSON.stringify(state.progress));
+        } catch (_) {}
+      }
+
+      const state = {
+        campaignIndex: 0,
+        puzzle: CAMPAIGN_PUZZLES[0],
+        grid: createFullGrid(),
+        undoStack: [],
+        cuts: 0,
+        mode: "carve",
+        solvedThisRun: false,
+        hoverTarget: null,
+        beamHover: null, // { view: 'front'|'right'|'top', row, col }
+        hintVoxel: null,
+        hintTimer: null,
+        progress: loadProgress(),
+        cam: {
+          yaw: 0.62,
+          pitch: 0.46,
+          fov: 34,
+          targetYaw: 0.62,
+          targetPitch: 0.46,
+          targetFov: 34,
+          zoomScale: 1.0
+        }
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add("visible");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.toast.classList.remove("visible"), 2200);
+      }
+
+      // Build 16 interactive cells inside each of the 3 projection grids
+      const projCells = { front: [], right: [], top: [] };
+      function initProjectionGrids() {
+        const specs = [
+          { key: "front", container: el.gridFront },
+          { key: "right", container: el.gridRight },
+          { key: "top",   container: el.gridTop }
+        ];
+        specs.forEach(({ key, container }) => {
+          container.innerHTML = "";
+          for (let r = 0; r < 4; r++) {
+            for (let c = 0; c < 4; c++) {
+              const cell = document.createElement("div");
+              cell.className = "proj-cell state-empty";
+              cell.setAttribute("role", "gridcell");
+              cell.setAttribute("tabindex", "0");
+              cell.addEventListener("pointerenter", () => {
+                state.beamHover = { view: key, row: r, col: c };
+                rebuildMesh();
+              });
+              cell.addEventListener("pointerleave", () => {
+                if (state.beamHover && state.beamHover.view === key && state.beamHover.row === r && state.beamHover.col === c) {
+                  state.beamHover = null;
+                  rebuildMesh();
+                }
+              });
+              cell.addEventListener("focus", () => {
+                state.beamHover = { view: key, row: r, col: c };
+                rebuildMesh();
+              });
+              cell.addEventListener("blur", () => {
+                state.beamHover = null;
+                rebuildMesh();
+              });
+              cell.addEventListener("click", () => {
+                if (key === "front") snapCamera(0, 0.001, 14);
+                else if (key === "right") snapCamera(Math.PI / 2, 0.001, 14);
+                else snapCamera(0, Math.PI / 2 - 0.02, 14);
+                audio.playTick();
+              });
+              container.appendChild(cell);
+              projCells[key].push(cell);
+            }
+          }
+        });
+      }
+
+      function makeBeamMatcher() {
+        const b = state.beamHover;
+        if (!b) return null;
+        if (b.view === "front") {
+          const tx = b.col, ty = 3 - b.row;
+          return (x, y) => x === tx && y === ty;
+        }
+        if (b.view === "right") {
+          const tz = 3 - b.col, ty = 3 - b.row;
+          return (_x, y, z) => y === ty && z === tz;
+        }
+        if (b.view === "top") {
+          const tx = b.col, tz = b.row;
+          return (x, _y, z) => x === tx && z === tz;
+        }
+        return null;
+      }
+
+      function rebuildMesh() {
+        renderer.rebuild(state.grid, state.hoverTarget, state.mode, makeBeamMatcher(), state.hintVoxel);
+      }
+
+      function snapCamera(yaw, pitch, fov) {
+        state.cam.targetYaw = yaw;
+        state.cam.targetPitch = pitch;
+        state.cam.targetFov = fov;
+        if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          state.cam.yaw = yaw;
+          state.cam.pitch = pitch;
+          state.cam.fov = fov;
+        }
+      }
+
+      function setMode(nextMode) {
+        state.mode = nextMode;
+        const isCarve = nextMode === "carve";
+        el.modeCarve.classList.toggle("btn-carve-active", isCarve);
+        el.modeCarve.setAttribute("aria-pressed", String(isCarve));
+        el.modeRestore.classList.toggle("btn-active", !isCarve);
+        el.modeRestore.setAttribute("aria-pressed", String(!isCarve));
+        updateHoverUI();
+        rebuildMesh();
+      }
+
+      function updateHoverUI() {
+        const ht = state.hoverTarget;
+        if (!ht) {
+          el.hoverDot.className = "hover-dot";
+          el.hoverText.textContent = state.mode === "carve" ? "HOVER VOXEL TO CARVE" : "HOVER FACE TO RESTORE";
+          return;
+        }
+        if (state.mode === "carve" && !ht.onFloor) {
+          el.hoverDot.className = "hover-dot carve";
+          el.hoverText.textContent = `CARVE [${ht.x}, ${ht.y}, ${ht.z}]`;
+        } else {
+          const tx = ht.onFloor ? ht.x : ht.x + ht.normal[0];
+          const ty = ht.onFloor ? 0 : ht.y + ht.normal[1];
+          const tz = ht.onFloor ? ht.z : ht.z + ht.normal[2];
+          if (tx >= 0 && tx < 4 && ty >= 0 && ty < 4 && tz >= 0 && tz < 4 && !state.grid[idx(tx, ty, tz)]) {
+            el.hoverDot.className = "hover-dot restore";
+            el.hoverText.textContent = `RESTORE [${tx}, ${ty}, ${tz}]`;
+          } else {
+            el.hoverDot.className = "hover-dot";
+            el.hoverText.textContent = "OUTSIDE 4×4×4 BOUNDS";
+          }
+        }
+      }
+
+      function updateProjectionUI() {
+        const cur = computeProjections(state.grid);
+        const tgt = state.puzzle.projs;
+        const views = [
+          { key: "front", card: el.cardFront, status: el.statusFront },
+          { key: "right", card: el.cardRight, status: el.statusRight },
+          { key: "top",   card: el.cardTop,   status: el.statusTop }
+        ];
+
+        let viewsMatched = 0;
+        views.forEach(({ key, card, status }) => {
+          let cellMatches = 0;
+          const cells = projCells[key];
+          for (let i = 0; i < 16; i++) {
+            const c = cur[key][i];
+            const t = tgt[key][i];
+            const cellEl = cells[i];
+            let cls = "proj-cell ";
+            if (t === 1 && c === 1) {
+              cls += "state-match";
+              cellMatches++;
+            } else if (t === 0 && c === 0) {
+              cls += "state-empty";
+              cellMatches++;
+            } else if (t === 0 && c === 1) {
+              cls += "state-extra";
+            } else {
+              cls += "state-missing";
+            }
+            cellEl.className = cls;
+          }
+          const isMatched = cellMatches === 16;
+          if (isMatched) viewsMatched++;
+          card.classList.toggle("matched", isMatched);
+          status.textContent = isMatched ? "MATCHED" : `${cellMatches}/16`;
+        });
+
+        el.matchBadge.textContent = `${viewsMatched} / 3 VIEWS`;
+        el.matchBadge.classList.toggle("solved", viewsMatched === 3);
+
+        const vCount = countVoxels(state.grid);
+        el.tbCutsPar.textContent = `${state.cuts} / ${state.puzzle.par}`;
+        el.tbVoxels.textContent = `${vCount} / 64`;
+        el.btnUndo.disabled = state.undoStack.length === 0;
+
+        if (viewsMatched === 3 && !state.solvedThisRun) {
+          handleSolved(vCount);
+        }
+      }
+
+      function handleSolved(vCount) {
+        state.solvedThisRun = true;
+        audio.playSolved();
+
+        const par = state.puzzle.par;
+        const stars = state.cuts <= par ? 3 : (state.cuts <= par + 5 ? 2 : 1);
+        const starStr = "★".repeat(stars) + "☆".repeat(3 - stars);
+
+        const prev = state.progress.solved[state.puzzle.id];
+        const bestStars = prev ? Math.max(prev.stars, stars) : stars;
+        const bestCuts = prev ? Math.min(prev.bestCuts, state.cuts) : state.cuts;
+        state.progress.solved[state.puzzle.id] = { stars: bestStars, bestCuts };
+
+        if (state.puzzle.modeTag === "DAILY") {
+          const today = getTodayKey();
+          if (state.progress.lastDaily !== today) {
+            state.progress.streak = (state.progress.streak || 0) + 1;
+            state.progress.lastDaily = today;
+          }
+        } else if (!prev) {
+          state.progress.streak = (state.progress.streak || 0) + 1;
+        }
+        saveProgress();
+        updateHeaderAndTitleBlock();
+
+        const exactForm = gridsEqual(state.grid, state.puzzle.grid);
+        const connected = isConnected(state.grid);
+        let note = exactForm
+          ? "Exact sculpture match! Your cuts match the architect's original block."
+          : "Alternate valid sculpture! All 3 orthographic shadows match simultaneously.";
+        if (!connected) {
+          note += " (Note: contains a floating voxel island.)";
+        }
+
+        el.solvedTitle.textContent = state.puzzle.name;
+        el.solvedStars.textContent = starStr;
+        el.statCuts.textContent = String(state.cuts);
+        el.statPar.textContent = String(par);
+        el.statVoxels.textContent = String(vCount);
+        el.solvedNote.textContent = note;
+        el.solvedOverlay.classList.add("visible");
+      }
+
+      function updateHeaderAndTitleBlock() {
+        const p = state.puzzle;
+        const isCamp = p.modeTag === "CAMPAIGN";
+        const numLabel = isCamp
+          ? `${String(state.campaignIndex + 1).padStart(2, "0")}/${CAMPAIGN_PUZZLES.length}`
+          : p.modeTag;
+
+        el.puzzleBtnLabel.textContent = `${numLabel} · ${p.name}`;
+        el.tbDwgLabel.textContent = isCamp ? `DWG NO. ${numLabel}` : `DWG // ${p.modeTag}`;
+        el.tbModeTag.textContent = p.modeTag;
+        el.tbTitle.textContent = p.name;
+        el.tbDesc.textContent = p.desc;
+
+        const record = state.progress.solved[p.id];
+        el.tbBestStars.textContent = record
+          ? "★".repeat(record.stars) + "☆".repeat(3 - record.stars)
+          : "☆☆☆";
+        el.tbStreak.textContent = String(state.progress.streak || 0);
+
+        let solvedCamp = 0;
+        for (let i = 0; i < CAMPAIGN_PUZZLES.length; i++) {
+          if (state.progress.solved[CAMPAIGN_PUZZLES[i].id]) solvedCamp++;
+        }
+        el.solvedCountLabel.textContent = `${solvedCamp} / ${CAMPAIGN_PUZZLES.length} SOLVED`;
+      }
+
+      function loadPuzzle(puzzle, campaignIdx = -1) {
+        if (campaignIdx >= 0) state.campaignIndex = campaignIdx;
+        state.puzzle = puzzle;
+        state.grid = createFullGrid();
+        state.undoStack = [];
+        state.cuts = 0;
+        state.solvedThisRun = false;
+        state.hintVoxel = null;
+        clearTimeout(state.hintTimer);
+        el.solvedOverlay.classList.remove("visible");
+
+        // Keep URL hash cleanly synchronized for custom/current puzzle sharing
+        updateHeaderAndTitleBlock();
+        updateProjectionUI();
+        rebuildMesh();
+      }
+
+      function applyVoxelAction(hit, forceRestore) {
+        if (!hit) return;
+        const restore = forceRestore || state.mode === "restore";
+        if (!restore) {
+          if (hit.onFloor) return;
+          const k = idx(hit.x, hit.y, hit.z);
+          if (!state.grid[k]) return;
+          state.undoStack.push({ grid: cloneGrid(state.grid), cuts: state.cuts });
+          state.grid[k] = 0;
+          state.cuts++;
+          state.hintVoxel = null;
+          audio.playCarve();
+          renderer.spawnChips(hit.x, hit.y, hit.z, true);
+        } else {
+          const tx = hit.onFloor ? hit.x : hit.x + hit.normal[0];
+          const ty = hit.onFloor ? 0 : hit.y + hit.normal[1];
+          const tz = hit.onFloor ? hit.z : hit.z + hit.normal[2];
+          if (tx < 0 || tx >= 4 || ty < 0 || ty >= 4 || tz < 0 || tz >= 4) return;
+          const k = idx(tx, ty, tz);
+          if (state.grid[k]) return;
+          state.undoStack.push({ grid: cloneGrid(state.grid), cuts: state.cuts });
+          state.grid[k] = 1;
+          state.cuts++;
+          state.hintVoxel = null;
+          audio.playRestore();
+          renderer.spawnChips(tx, ty, tz, false);
+        }
+
+        // Update hover target cleanly under cursor
+        updateProjectionUI();
+        rebuildMesh();
+        updateHoverUI();
+      }
+
+      function undoLast() {
+        if (state.undoStack.length === 0) return;
+        const prev = state.undoStack.pop();
+        state.grid = prev.grid;
+        state.cuts = prev.cuts;
+        state.solvedThisRun = false;
+        el.solvedOverlay.classList.remove("visible");
+        audio.playTick();
+        updateProjectionUI();
+        rebuildMesh();
+      }
+
+      function resetBlock() {
+        if (countVoxels(state.grid) === 64 && state.cuts === 0) return;
+        state.undoStack.push({ grid: cloneGrid(state.grid), cuts: state.cuts });
+        state.grid = createFullGrid();
+        state.cuts = 0;
+        state.solvedThisRun = false;
+        el.solvedOverlay.classList.remove("visible");
+        audio.playTick();
+        updateProjectionUI();
+        rebuildMesh();
+      }
+
+      function triggerHint() {
+        // Find an occupied voxel that lies outside the target's maximal hull
+        const hull = computeMaximalHull(state.puzzle.projs);
+        const candidates = [];
+        for (let x = 0; x < 4; x++) {
+          for (let y = 0; y < 4; y++) {
+            for (let z = 0; z < 4; z++) {
+              const k = idx(x, y, z);
+              if (state.grid[k] && !hull[k]) {
+                candidates.push({ x, y, z });
+              }
+            }
+          }
+        }
+        if (candidates.length === 0) {
+          showToast("No extra voxels remain — check missing vermilion cells to restore.");
+          return;
+        }
+        // Prefer surface-exposed candidate
+        const exposed = candidates.filter(({ x, y, z }) => {
+          const dirs = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+          return dirs.some(([dx, dy, dz]) => {
+            const nx = x + dx, ny = y + dy, nz = z + dz;
+            return nx < 0 || nx > 3 || ny < 0 || ny > 3 || nz < 0 || nz > 3 || !state.grid[idx(nx, ny, nz)];
+          });
+        });
+        const pool = exposed.length > 0 ? exposed : candidates;
+        state.hintVoxel = pool[Math.floor(Math.random() * pool.length)];
+        audio.playTick();
+        rebuildMesh();
+        showToast(`Hint: Voxel [${state.hintVoxel.x}, ${state.hintVoxel.y}, ${state.hintVoxel.z}] is outside target shadow.`);
+        clearTimeout(state.hintTimer);
+        state.hintTimer = setTimeout(() => {
+          state.hintVoxel = null;
+          rebuildMesh();
+        }, 2000);
+      }
+
+      // -----------------------------------------------------------------------
+      // Level Selector Modal with Mini SVG Projection Previews
+      // -----------------------------------------------------------------------
+      function miniSvg(arr) {
+        let rects = "";
+        for (let r = 0; r < 4; r++) {
+          for (let c = 0; c < 4; c++) {
+            if (arr[r * 4 + c]) {
+              rects += `<rect x="${c * 6 + 1}" y="${r * 6 + 1}" width="5" height="5" fill="#163b7a"/>`;
+            } else {
+              rects += `<rect x="${c * 6 + 1}" y="${r * 6 + 1}" width="5" height="5" fill="#e9eff7"/>`;
+            }
+          }
+        }
+        return `<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">${rects}</svg>`;
+      }
+
+      function openLevelModal() {
+        el.levelGrid.innerHTML = "";
+        CAMPAIGN_PUZZLES.forEach((p, i) => {
+          const rec = state.progress.solved[p.id];
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "level-card" + (state.puzzle.id === p.id ? " active" : "");
+          const stars = rec ? "★".repeat(rec.stars) + "☆".repeat(3 - rec.stars) : "☆☆☆";
+          btn.innerHTML = `
+            <div class="level-card-top">
+              <span>#${String(i + 1).padStart(2, "0")}</span>
+              <span style="color:#d97706">${stars}</span>
+            </div>
+            <div class="level-card-name">${p.name}</div>
+            <div class="level-mini-views">
+              ${miniSvg(p.projs.front)}
+              ${miniSvg(p.projs.right)}
+              ${miniSvg(p.projs.top)}
+            </div>
+            <div class="level-card-meta">
+              <span>PAR ${p.par}</span>
+              <span>${rec ? "BEST " + rec.bestCuts : p.targetCount + " VOX"}</span>
+            </div>
+          `;
+          btn.addEventListener("click", () => {
+            audio.playTick();
+            loadPuzzle(p, i);
+            closeLevelModal();
+          });
+          el.levelGrid.appendChild(btn);
+        });
+        el.levelModal.classList.add("visible");
+      }
+
+      function closeLevelModal() {
+        el.levelModal.classList.remove("visible");
+      }
+
+      // -----------------------------------------------------------------------
+      // Pointer Orbit, Pinch-Zoom & Raycasting Interaction
+      // -----------------------------------------------------------------------
+      const activeCanvas = renderer.gl ? el.glCanvas : el.fallbackCanvas;
+      const ptrs = new Map();
+      let dragState = null;
+      let lastPinchDist = null;
+
+      function getCanvasNDC(clientX, clientY) {
+        const rect = activeCanvas.getBoundingClientRect();
+        const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
+        const ndcY = -(((clientY - rect.top) / rect.height) * 2 - 1);
+        return { ndcX, ndcY };
+      }
+
+      activeCanvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+      activeCanvas.addEventListener("pointerdown", (e) => {
+        activeCanvas.setPointerCapture(e.pointerId);
+        ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (ptrs.size === 1) {
+          dragState = {
+            startX: e.clientX,
+            startY: e.clientY,
+            lastX: e.clientX,
+            lastY: e.clientY,
+            moved: false,
+            button: e.button,
+            shiftKey: e.shiftKey
+          };
+        } else if (ptrs.size === 2) {
+          const pts = Array.from(ptrs.values());
+          lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          dragState = null;
+        }
+      });
+
+      activeCanvas.addEventListener("pointermove", (e) => {
+        if (ptrs.has(e.pointerId)) {
+          ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        }
+
+        if (ptrs.size === 2 && lastPinchDist !== null) {
+          const pts = Array.from(ptrs.values());
+          const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          const ratio = lastPinchDist / Math.max(10, d);
+          state.cam.zoomScale = Math.min(1.45, Math.max(0.7, state.cam.zoomScale * ratio));
+          lastPinchDist = d;
+          return;
+        }
+
+        if (dragState) {
+          const dx = e.clientX - dragState.lastX;
+          const dy = e.clientY - dragState.lastY;
+          if (Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY) > 5) {
+            dragState.moved = true;
+          }
+          if (dragState.moved) {
+            state.cam.targetYaw -= dx * 0.0085;
+            state.cam.targetPitch = Math.max(-1.45, Math.min(1.45, state.cam.targetPitch + dy * 0.0085));
+            // Smoothly restore perspective FOV when orbiting manually
+            state.cam.targetFov = 34;
+            if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+              state.cam.yaw = state.cam.targetYaw;
+              state.cam.pitch = state.cam.targetPitch;
+              state.cam.fov = 34;
+            }
+          }
+          dragState.lastX = e.clientX;
+          dragState.lastY = e.clientY;
+        }
+
+        // Update hover highlight
+        const { ndcX, ndcY } = getCanvasNDC(e.clientX, e.clientY);
+        const hit = pickVoxel(state.grid, renderer.lastInvVP, ndcX, ndcY);
+        const prev = state.hoverTarget;
+        const changed = (!hit !== !prev) ||
+          (hit && prev && (hit.x !== prev.x || hit.y !== prev.y || hit.z !== prev.z ||
+           hit.onFloor !== prev.onFloor ||
+           hit.normal[0] !== prev.normal[0] || hit.normal[1] !== prev.normal[1] || hit.normal[2] !== prev.normal[2]));
+        if (changed) {
+          state.hoverTarget = hit;
+          updateHoverUI();
+          rebuildMesh();
+        }
+      });
+
+      function endPointer(e, isCancel) {
+        const wasSingleClick = !isCancel && dragState && !dragState.moved && ptrs.size === 1;
+        const btn = dragState ? dragState.button : 0;
+        const shift = dragState ? dragState.shiftKey : false;
+        ptrs.delete(e.pointerId);
+        if (ptrs.size < 2) lastPinchDist = null;
+        if (ptrs.size === 0) dragState = null;
+
+        if (wasSingleClick) {
+          const { ndcX, ndcY } = getCanvasNDC(e.clientX, e.clientY);
+          const hit = pickVoxel(state.grid, renderer.lastInvVP, ndcX, ndcY);
+          const forceRestore = (btn === 2) || shift;
+          applyVoxelAction(hit, forceRestore);
+          // Re-pick after modification for crisp immediate hover feedback
+          state.hoverTarget = pickVoxel(state.grid, renderer.lastInvVP, ndcX, ndcY);
+          updateHoverUI();
+          rebuildMesh();
+        }
+      }
+
+      activeCanvas.addEventListener("pointerup", (e) => endPointer(e, false));
+      activeCanvas.addEventListener("pointercancel", (e) => endPointer(e, true));
+      activeCanvas.addEventListener("pointerleave", () => {
+        if (!dragState) {
+          state.hoverTarget = null;
+          updateHoverUI();
+          rebuildMesh();
+        }
+      });
+
+      activeCanvas.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const factor = e.deltaY > 0 ? 1.07 : 0.93;
+        state.cam.zoomScale = Math.min(1.45, Math.max(0.7, state.cam.zoomScale * factor));
+      }, { passive: false });
+
+      // -----------------------------------------------------------------------
+      // Toolbar, Modal, Share & Keyboard Bindings
+      // -----------------------------------------------------------------------
+      function shareCurrentPuzzle() {
+        const hex = state.puzzle.hex;
+        const base = window.location.href.split("#")[0];
+        const url = `${base}#p=${hex}`;
+        try {
+          window.history.replaceState(null, "", `#p=${hex}`);
+        } catch (_) {}
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(
+            () => showToast(`Copied share link (#p=${hex})`),
+            () => showToast(`Share URL ready in address bar (#p=${hex})`)
+          );
+        } else {
+          showToast(`Share URL ready in address bar (#p=${hex})`);
+        }
+      }
+
+      el.modeCarve.addEventListener("click", () => { audio.playTick(); setMode("carve"); });
+      el.modeRestore.addEventListener("click", () => { audio.playTick(); setMode("restore"); });
+      el.btnUndo.addEventListener("click", undoLast);
+      el.btnReset.addEventListener("click", resetBlock);
+      el.btnHint.addEventListener("click", triggerHint);
+
+      el.btnRotLeft.addEventListener("click", () => {
+        audio.playTick();
+        state.cam.targetYaw -= Math.PI / 2;
+        state.cam.targetFov = 34;
+      });
+      el.btnRotRight.addEventListener("click", () => {
+        audio.playTick();
+        state.cam.targetYaw += Math.PI / 2;
+        state.cam.targetFov = 34;
+      });
+      el.btnSnapIso.addEventListener("click", () => { audio.playTick(); snapCamera(0.62, 0.46, 34); });
+      el.btnSnapFront.addEventListener("click", () => { audio.playTick(); snapCamera(0, 0.001, 12); });
+      el.btnSnapRight.addEventListener("click", () => { audio.playTick(); snapCamera(Math.PI / 2, 0.001, 12); });
+      el.btnSnapTop.addEventListener("click", () => { audio.playTick(); snapCamera(0, Math.PI / 2 - 0.02, 12); });
+
+      el.btnPrev.addEventListener("click", () => {
+        audio.playTick();
+        const prevIdx = (state.campaignIndex - 1 + CAMPAIGN_PUZZLES.length) % CAMPAIGN_PUZZLES.length;
+        loadPuzzle(CAMPAIGN_PUZZLES[prevIdx], prevIdx);
+      });
+      const goNextCampaign = () => {
+        audio.playTick();
+        const nextIdx = (state.campaignIndex + 1) % CAMPAIGN_PUZZLES.length;
+        loadPuzzle(CAMPAIGN_PUZZLES[nextIdx], nextIdx);
+      };
+      el.btnNext.addEventListener("click", goNextCampaign);
+      el.btnNextPuzzle.addEventListener("click", goNextCampaign);
+      el.btnDismissSolved.addEventListener("click", () => {
+        audio.playTick();
+        el.solvedOverlay.classList.remove("visible");
+      });
+      el.btnShare.addEventListener("click", () => { audio.playTick(); shareCurrentPuzzle(); });
+      el.btnShareSolved.addEventListener("click", () => { audio.playTick(); shareCurrentPuzzle(); });
+
+      el.btnDaily.addEventListener("click", () => {
+        audio.playTick();
+        const key = getTodayKey();
+        const p = generateProceduralPuzzle(hashString("daily-" + key), `Daily ${key}`, "DAILY");
+        loadPuzzle(p);
+        showToast(`Loaded Daily Blueprint (${key})`);
+      });
+
+      el.btnRandom.addEventListener("click", () => {
+        audio.playTick();
+        const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
+        const p = generateProceduralPuzzle(seed, `Sketch #${String(seed % 1000).padStart(3, "0")}`, "RANDOM");
+        loadPuzzle(p);
+        showToast("Generated new solvable 4×4×4 blueprint");
+      });
+
+      function syncMuteLabel() {
+        el.btnMute.textContent = audio.muted ? "Sound: Off" : "Sound: On";
+        el.btnMute.setAttribute("aria-pressed", String(audio.muted));
+      }
+      syncMuteLabel();
+      el.btnMute.addEventListener("click", () => {
+        audio.toggleMute();
+        syncMuteLabel();
+        if (!audio.muted) audio.playTick();
+      });
+
+      el.btnPuzzleList.addEventListener("click", () => { audio.playTick(); openLevelModal(); });
+      el.btnCloseModal.addEventListener("click", () => { audio.playTick(); closeLevelModal(); });
+      el.levelModal.addEventListener("click", (e) => {
+        if (e.target === el.levelModal) closeLevelModal();
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+        const k = e.key.toLowerCase();
+        if (k === "escape") {
+          closeLevelModal();
+          el.solvedOverlay.classList.remove("visible");
+          return;
+        }
+        if (k === "c") setMode("carve");
+        else if (k === "r") setMode("restore");
+        else if (k === "z") undoLast();
+        else if (k === "h") triggerHint();
+        else if (k === "1") snapCamera(0.62, 0.46, 34);
+        else if (k === "2") snapCamera(0, 0.001, 12);
+        else if (k === "3") snapCamera(Math.PI / 2, 0.001, 12);
+        else if (k === "4") snapCamera(0, Math.PI / 2 - 0.02, 12);
+      });
+
+      // -----------------------------------------------------------------------
+      // URL Hash Loader (#p=<16hex>) & Animation Loop
+      // -----------------------------------------------------------------------
+      function checkUrlHash() {
+        const match = window.location.hash.match(/#p=([0-9a-fA-F]{16})/);
+        if (match) {
+          const g = hexToGrid(match[1]);
+          if (g && countVoxels(g) > 0) {
+            const p = preparePuzzle(
+              {
+                id: "custom-" + match[1].toLowerCase(),
+                name: "Shared Blueprint",
+                desc: "Custom 4×4×4 sculpture loaded from shared URL hash."
+              },
+              g,
+              "SHARED"
+            );
+            loadPuzzle(p);
+            return true;
+          }
+        }
+        return false;
+      }
+
+      window.addEventListener("hashchange", checkUrlHash);
+
+      initProjectionGrids();
+      if (!checkUrlHash()) {
+        loadPuzzle(CAMPAIGN_PUZZLES[0], 0);
+      }
+
+      let lastTime = performance.now();
+      function frame(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        const lerp = 1 - Math.exp(-12 * dt);
+        state.cam.yaw += (state.cam.targetYaw - state.cam.yaw) * lerp;
+        state.cam.pitch += (state.cam.targetPitch - state.cam.pitch) * lerp;
+        state.cam.fov += (state.cam.targetFov - state.cam.fov) * lerp;
+
+        // Keep apparent block scale constant when narrowing FOV for orthographic snap
+        const halfBase = 3.25 * state.cam.zoomScale;
+        const dist = halfBase / Math.tan((state.cam.fov * Math.PI) / 360);
+
+        renderer.render(
+          state.grid,
+          state.cam.yaw,
+          state.cam.pitch,
+          state.cam.fov,
+          dist,
+          state.hoverTarget,
+          state.mode,
+          dt
+        );
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>

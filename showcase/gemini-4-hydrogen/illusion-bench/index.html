@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23181715'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23d4a84f'/%3E%3C/svg%3E">
+<title>Illusion Bench — Bauhaus Perception Laboratory</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="topbar-link" href="https://mehditalebi.dev/">← mehditalebi.dev</a>
+      <div class="topbar-title-group">
+        <span class="bauhaus-marks" aria-hidden="true">
+          <span class="mark mark-circle"></span>
+          <span class="mark mark-triangle"></span>
+          <span class="mark mark-square"></span>
+        </span>
+        <h1 class="topbar-title">Illusion Bench</h1>
+        <span class="topbar-step-badge" id="topbar-step-badge">01 / 06</span>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="topbar-btn mobile-profile-btn" id="mobile-profile-toggle" aria-expanded="false" aria-controls="profile-panel">
+          Profile <span class="badge-count" id="mobile-profile-count">0/6</span>
+        </button>
+        <a class="topbar-link" href="../">All 10</a>
+      </div>
+    </div>
+  </header>
+
+  <nav class="stepper-bar" aria-label="Perceptual experiments">
+    <div class="stepper-inner" id="stepper-list" role="tablist"></div>
+  </nav>
+
+  <main class="bench-layout">
+    <section class="experiment-stage" aria-labelledby="exp-title">
+      <div class="stage-header">
+        <div class="stage-title-row">
+          <span class="exp-code" id="exp-code">EXP 01</span>
+          <h2 class="exp-title" id="exp-title">Müller-Lyer Length Bias</h2>
+        </div>
+        <p class="exp-prompt" id="exp-prompt">
+          Adjust the lower inward-winged segment until it looks identical in length to the upper segment.
+        </p>
+      </div>
+
+      <div class="canvas-frame">
+        <span class="corner-tick tl" aria-hidden="true"></span>
+        <span class="corner-tick tr" aria-hidden="true"></span>
+        <span class="corner-tick bl" aria-hidden="true"></span>
+        <span class="corner-tick br" aria-hidden="true"></span>
+
+        <canvas id="stimulus-canvas" aria-label="Interactive perceptual illusion canvas"></canvas>
+
+        <div class="canvas-hud">
+          <span class="hud-pill" id="trial-badge">Trial 1</span>
+          <span class="hud-hint" id="canvas-hint">Drag canvas or slider to match</span>
+        </div>
+      </div>
+
+      <div class="reveal-banner" id="reveal-banner" hidden>
+        <div class="reveal-metrics">
+          <div class="reveal-stat">
+            <span class="reveal-label">Measured Bias</span>
+            <strong class="reveal-value" id="reveal-bias">+0.0%</strong>
+          </div>
+          <div class="reveal-stat">
+            <span class="reveal-label">Physical Delta</span>
+            <strong class="reveal-value" id="reveal-delta">0 px</strong>
+          </div>
+          <div class="reveal-stat">
+            <span class="reveal-label">Experiment Mean</span>
+            <strong class="reveal-value" id="reveal-mean">—</strong>
+          </div>
+        </div>
+        <p class="reveal-mechanism" id="reveal-mechanism"></p>
+      </div>
+
+      <div class="controls-panel">
+        <div class="slider-row">
+          <label class="slider-label" for="calibration-slider" id="slider-label">Adjustment</label>
+          <span class="live-readout" id="live-readout">Locked hidden</span>
+        </div>
+
+        <div class="tactile-slider-wrap">
+          <button type="button" class="nudge-btn" id="nudge-down" aria-label="Decrease adjustment">−</button>
+          <input
+            type="range"
+            id="calibration-slider"
+            class="bauhaus-slider"
+            min="-35"
+            max="35"
+            step="0.5"
+            value="0"
+          >
+          <button type="button" class="nudge-btn" id="nudge-up" aria-label="Increase adjustment">+</button>
+        </div>
+
+        <div class="action-row">
+          <button type="button" class="btn btn-primary" id="lock-reveal-btn">
+            Lock &amp; Reveal Truth
+          </button>
+          <button type="button" class="btn btn-secondary" id="new-trial-btn">
+            New Trial
+          </button>
+          <button type="button" class="btn btn-cobalt" id="next-exp-btn">
+            Next Experiment →
+          </button>
+        </div>
+
+        <div class="progressive-bar">
+          <button type="button" class="text-toggle" id="lab-options-toggle" aria-expanded="false" aria-controls="lab-options-drawer">
+            ▸ Lab Parameters &amp; Trial History
+          </button>
+          <div class="quick-exp-tools" id="quick-exp-tools"></div>
+        </div>
+
+        <div class="lab-options-drawer" id="lab-options-drawer" hidden>
+          <div class="drawer-grid">
+            <div class="drawer-block">
+              <h3 class="drawer-heading">Experiment Settings</h3>
+              <div id="exp-specific-controls" class="exp-specific-controls"></div>
+            </div>
+            <div class="drawer-block">
+              <h3 class="drawer-heading">Trial Log (<span id="trial-log-count">0</span>)</h3>
+              <ul class="trial-log-list" id="trial-log-list"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="profile-panel" id="profile-panel" aria-labelledby="profile-heading">
+      <div class="profile-header">
+        <div>
+          <span class="profile-kicker">Psychophysics Summary</span>
+          <h2 class="profile-heading" id="profile-heading">Perceptual Bias Profile</h2>
+        </div>
+        <span class="profile-progress" id="profile-progress">0 / 6</span>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Mean Susceptibility</span>
+          <strong class="kpi-value" id="kpi-mean">—</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Strongest Illusion</span>
+          <strong class="kpi-value kpi-sm" id="kpi-strongest">—</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Sharpest Calibration</span>
+          <strong class="kpi-value kpi-sm" id="kpi-sharpest">—</strong>
+        </div>
+      </div>
+
+      <div class="radar-box">
+        <div class="radar-header">
+          <span class="radar-title">6-Axis Susceptibility Radar</span>
+          <span class="radar-scale">Scale: 0–30%</span>
+        </div>
+        <svg id="radar-svg" class="radar-svg" viewBox="0 0 280 230" role="img" aria-label="Six-axis perceptual bias radar chart"></svg>
+      </div>
+
+      <div class="score-list" id="profile-score-list"></div>
+
+      <div class="profile-actions">
+        <button type="button" class="btn btn-cobalt btn-full" id="download-svg-btn">
+          Download Calibration Card (.svg)
+        </button>
+        <div class="profile-secondary-actions">
+          <button type="button" class="btn btn-ghost" id="demo-baseline-btn">
+            Fill Sample Baseline
+          </button>
+          <button type="button" class="btn btn-ghost btn-danger" id="reset-profile-btn">
+            Reset Profile
+          </button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    <p>
+      Built with Gemini 4 Hydrogen ·
+      <a href="https://mehditalebi.dev/">mehditalebi.dev</a>
+    </p>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>

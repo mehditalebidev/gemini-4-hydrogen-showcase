@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23181715'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23d4a84f'/%3E%3C/svg%3E">
+<title>Latitude Sundial — Engraved Celestial Almanac</title>
+  <meta name="description" content="Interactive horizontal sundial, solar ephemeris, Equation of Time analemma, and printable cut-and-fold SVG gnomon generator for any latitude on Earth." />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="topbar-link" href="https://mehditalebi.dev/">← mehditalebi.dev</a>
+      <div class="topbar-title-group">
+        <span class="topbar-emblem" aria-hidden="true">☀</span>
+        <h1 class="topbar-title">Latitude Sundial</h1>
+        <span class="topbar-subtitle" id="topbar-coords">38.72° N, 9.14° W</span>
+      </div>
+      <a class="topbar-link topbar-all" href="../">All 10</a>
+    </div>
+  </header>
+
+  <main class="almanac-shell">
+    <!-- Left / Primary Column: Interactive Sundial Plate & Live Solar Telemetry -->
+    <section class="dial-stage" aria-label="Interactive Horizontal Sundial">
+      <div class="plate-frame">
+        <div class="plate-header">
+          <div>
+            <span class="eyebrow">Horizontal Gnomonic Projection</span>
+            <h2 class="place-heading" id="active-place-title">Lisbon, Portugal</h2>
+          </div>
+          <div class="badge-stack">
+            <span class="source-badge" id="data-source-badge" data-mode="offline">Sample / Offline catalog</span>
+            <span class="hemisphere-badge" id="hemisphere-badge">Northern Dial · Gnomon 38.7°</span>
+          </div>
+        </div>
+
+        <div class="dial-canvas-wrap">
+          <svg
+            id="sundial-svg"
+            class="sundial-svg"
+            viewBox="0 0 640 640"
+            role="img"
+            aria-label="Interactive horizontal sundial showing latitude-adjusted hour lines, gnomon angle, solar position, and live shadow"
+          ></svg>
+          <div class="dial-hint" id="dial-drag-hint">
+            Drag the sun along its arc or scrub time below · Shadow edge reads apparent solar time
+          </div>
+        </div>
+
+        <div class="dial-toolbar" role="toolbar" aria-label="Dial actions">
+          <button type="button" class="btn btn-primary" id="btn-animate" aria-pressed="false">
+            <span class="btn-icon" aria-hidden="true">▶</span>
+            <span id="btn-animate-label">Animate Day</span>
+          </button>
+          <button type="button" class="btn" id="btn-now">Today &amp; Now</button>
+          <button type="button" class="btn" id="btn-numerals" aria-pressed="false">Roman Numerals</button>
+          <button type="button" class="btn btn-verdigris" id="btn-download-svg">Download Printable SVG</button>
+          <button type="button" class="btn" id="btn-share-link">Copy Share Link</button>
+        </div>
+
+        <div class="equator-notice" id="equator-notice" hidden>
+          <strong>Equatorial Degeneracy:</strong> At latitudes near 0°, Earth's axis lies parallel to the horizon—horizontal hour lines converge onto the North–South meridian. Try moving latitude away from 0° to see the hour fan open, or notice the vertical pin shadow still tracks solar azimuth.
+        </div>
+
+        <!-- Telemetry Strip -->
+        <dl class="telemetry-grid" aria-label="Solar Ephemeris Telemetry">
+          <div class="telemetry-cell">
+            <dt>Apparent Solar Time</dt>
+            <dd class="mono" id="tel-solar-time">12:00</dd>
+          </div>
+          <div class="telemetry-cell">
+            <dt>Clock Time</dt>
+            <dd class="mono" id="tel-clock-time">12:00</dd>
+          </div>
+          <div class="telemetry-cell">
+            <dt>Solar Altitude (α)</dt>
+            <dd class="mono" id="tel-altitude">+51.3°</dd>
+          </div>
+          <div class="telemetry-cell">
+            <dt>Solar Azimuth (A)</dt>
+            <dd class="mono" id="tel-azimuth">180.0° S</dd>
+          </div>
+          <div class="telemetry-cell">
+            <dt>Declination (δ)</dt>
+            <dd class="mono" id="tel-declination">+23.4°</dd>
+          </div>
+          <div class="telemetry-cell">
+            <dt>Sunrise / Noon / Sunset</dt>
+            <dd class="mono" id="tel-sun-events">06:12 · 13:38 · 21:05</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- Right / Almanac Control Column -->
+    <aside class="almanac-sidebar" aria-label="Location, Time, and Analemma Controls">
+      <!-- Location & Coordinates -->
+      <section class="almanac-card">
+        <div class="card-head">
+          <h2 class="card-title">I. Place &amp; Latitude</h2>
+          <button type="button" class="btn btn-small" id="btn-save-place" title="Save current location to browser storage">+ Save Place</button>
+        </div>
+
+        <form class="search-row" id="city-search-form" autocomplete="off">
+          <label class="sr-only" for="city-search-input">Search any city or town on Earth</label>
+          <input
+            id="city-search-input"
+            class="search-input"
+            type="search"
+            placeholder="Search any city (e.g., Tokyo, Reykjavik, Cusco)…"
+            aria-describedby="search-status"
+          />
+          <button type="submit" class="btn btn-primary" id="btn-city-search">Find</button>
+        </form>
+        <div class="search-status" id="search-status" aria-live="polite"></div>
+        <ul class="search-results" id="search-results" hidden role="listbox" aria-label="City search results"></ul>
+
+        <div class="chip-group" aria-label="Quick latitudes">
+          <span class="chip-label">Meridians:</span>
+          <button type="button" class="chip" data-preset="Lisbon">Lisbon 39°N</button>
+          <button type="button" class="chip" data-preset="Greenwich">Greenwich 51°N</button>
+          <button type="button" class="chip" data-preset="Quito">Quito 0°</button>
+          <button type="button" class="chip" data-preset="Reykjavik">Reykjavik 64°N</button>
+          <button type="button" class="chip" data-preset="Sydney">Sydney 34°S</button>
+          <button type="button" class="chip" data-preset="Tokyo">Tokyo 36°N</button>
+        </div>
+
+        <div class="saved-places-wrap" id="saved-places-wrap" hidden>
+          <span class="chip-label">Saved:</span>
+          <div class="chip-group" id="saved-places-list"></div>
+        </div>
+
+        <div class="slider-stack">
+          <div class="slider-row">
+            <div class="slider-label-line">
+              <label for="slider-lat">Latitude (φ)</label>
+              <output class="mono" id="out-lat" for="slider-lat">38.72° N</output>
+            </div>
+            <input id="slider-lat" type="range" min="-89" max="89" step="0.1" value="38.72" />
+            <div class="slider-ticks">
+              <span>89° S</span>
+              <span>0° Equator</span>
+              <span>89° N</span>
+            </div>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-label-line">
+              <label for="slider-lon">Longitude (λ)</label>
+              <output class="mono" id="out-lon" for="slider-lon">9.14° W</output>
+            </div>
+            <input id="slider-lon" type="range" min="-180" max="180" step="0.1" value="-9.14" />
+            <div class="slider-ticks">
+              <span>180° W</span>
+              <span>0° Prime</span>
+              <span>180° E</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Clock Time & Day of Year -->
+      <section class="almanac-card">
+        <div class="card-head">
+          <h2 class="card-title">II. Date &amp; Clock Hour</h2>
+          <span class="mono card-meta" id="day-season-label">Jun 21 · Day 172</span>
+        </div>
+
+        <div class="slider-stack">
+          <div class="slider-row">
+            <div class="slider-label-line">
+              <label for="slider-time">Local Clock Time</label>
+              <output class="mono" id="out-time" for="slider-time">10:15</output>
+            </div>
+            <input id="slider-time" type="range" min="240" max="1320" step="1" value="615" />
+            <div class="slider-ticks" id="time-slider-ticks">
+              <span>04:00</span>
+              <span>13:00</span>
+              <span>22:00</span>
+            </div>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-label-line">
+              <label for="slider-day">Day of Year</label>
+              <output class="mono" id="out-day" for="slider-day">Day 172 (Jun 21)</output>
+            </div>
+            <input id="slider-day" type="range" min="1" max="365" step="1" value="172" />
+            <div class="slider-ticks">
+              <span>Jan 1</span>
+              <span>Jul 2</span>
+              <span>Dec 31</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="chip-group" aria-label="Seasonal solar presets">
+          <button type="button" class="chip" data-day="79">Mar Equinox</button>
+          <button type="button" class="chip" data-day="172">Jun Solstice</button>
+          <button type="button" class="chip" data-day="265">Sep Equinox</button>
+          <button type="button" class="chip" data-day="355">Dec Solstice</button>
+        </div>
+
+        <details class="advanced-details">
+          <summary>Advanced Timezone, DST &amp; Dial Options</summary>
+          <div class="advanced-body">
+            <div class="slider-row">
+              <div class="slider-label-line">
+                <label for="slider-tz">Standard Time Zone (UTC)</label>
+                <output class="mono" id="out-tz" for="slider-tz">UTC+0.0h (0.0°)</output>
+              </div>
+              <input id="slider-tz" type="range" min="-12" max="14" step="0.5" value="0" />
+            </div>
+            <label class="check-row">
+              <input type="checkbox" id="chk-dst" />
+              <span>Daylight Saving Time (+1h civil clock offset)</span>
+            </label>
+            <label class="check-row">
+              <input type="checkbox" id="chk-polar-hours" />
+              <span>Full 24h time slider (00:00–24:00 for polar latitudes)</span>
+            </label>
+            <p class="advanced-note mono" id="meridian-note"></p>
+          </div>
+        </details>
+      </section>
+
+      <!-- Equation of Time & Figure-8 Analemma -->
+      <section class="almanac-card">
+        <div class="card-head">
+          <h2 class="card-title">III. Equation of Time &amp; Analemma</h2>
+          <span class="mono card-meta" id="eot-badge">-1.6 min</span>
+        </div>
+
+        <div class="analemma-wrap">
+          <svg
+            id="analemma-svg"
+            class="analemma-svg"
+            viewBox="0 0 380 250"
+            role="img"
+            aria-label="Figure-8 Analemma plotting solar declination against Equation of Time across the year"
+          ></svg>
+        </div>
+
+        <div class="eot-breakdown">
+          <div class="eot-stat">
+            <span class="eot-label">Equation of Time</span>
+            <span class="mono eot-val" id="eot-total">-1.6 min</span>
+          </div>
+          <div class="eot-stat">
+            <span class="eot-label">Eccentricity</span>
+            <span class="mono eot-val" id="eot-ecc">+1.9 min</span>
+          </div>
+          <div class="eot-stat">
+            <span class="eot-label">Axial Obliquity</span>
+            <span class="mono eot-val" id="eot-obl">-3.5 min</span>
+          </div>
+        </div>
+        <p class="almanac-prose" id="eot-explanation"></p>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="almanac-footer">
+    <p>Built with Gemini 4 Hydrogen · <a href="https://mehditalebi.dev/">mehditalebi.dev</a></p>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>

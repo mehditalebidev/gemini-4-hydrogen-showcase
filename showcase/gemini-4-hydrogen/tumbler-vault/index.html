@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23181715'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23d4a84f'/%3E%3C/svg%3E">
+<title>Tumbler Vault — Cutaway Pin-Tumbler Lockpicking</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <a class="nav-link" href="https://mehditalebi.dev/">← mehditalebi.dev</a>
+        <span class="nav-sep" aria-hidden="true">/</span>
+        <h1 class="brand-title">Tumbler Vault</h1>
+        <a class="nav-link nav-all" href="../">All 10</a>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-mode" class="pill-btn" type="button" aria-pressed="false" title="Toggle X-Ray Cutaway or Blind Listen Mode (X)">
+          <span class="dot dot-emerald" aria-hidden="true"></span>
+          <span id="mode-label">X-Ray Cutaway</span>
+        </button>
+        <button id="btn-audio" class="pill-btn" type="button" aria-pressed="true" title="Toggle Synthesized Mechanical Audio (M)">
+          <svg class="icon-sm" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M3 8h3.5L11 4v12l-4.5-4H3V8z" stroke-linejoin="round"/>
+            <path id="audio-wave-1" d="M14 7.2a4 4 0 0 1 0 5.6" stroke-linecap="round"/>
+            <path id="audio-wave-2" d="M16.4 5a7 7 0 0 1 0 10" stroke-linecap="round"/>
+          </svg>
+          <span id="audio-label">Audio On</span>
+        </button>
+        <button id="btn-manual" class="pill-btn" type="button" aria-expanded="false" aria-controls="manual-drawer" title="Field Manual &amp; Vault Records">
+          <span>? Guide</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Vault Grade Selector -->
+    <nav class="grade-strip" aria-label="Vault grades">
+      <div id="grade-tabs" class="grade-tabs" role="tablist"></div>
+    </nav>
+
+    <!-- Main Workbench -->
+    <main class="workbench">
+      <!-- Telemetry Header -->
+      <section class="telemetry-bar" aria-label="Lock telemetry">
+        <div class="telemetry-primary">
+          <div class="vault-badge" id="vault-grade-badge">GRADE I</div>
+          <div class="vault-meta">
+            <h2 id="vault-name" class="vault-name">Brass Padlock</h2>
+            <p id="vault-sub" class="vault-sub">4 Standard Pins · Single Shear Click</p>
+          </div>
+        </div>
+
+        <div class="telemetry-metrics">
+          <div class="metric-box">
+            <span class="metric-label">PINS SET</span>
+            <span id="metric-pins" class="metric-value mono">0 / 4</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">PLUG ROT</span>
+            <span id="metric-angle" class="metric-value mono">0.0°</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">TIME</span>
+            <span id="metric-time" class="metric-value mono">00:00.0</span>
+          </div>
+          <div class="metric-actions">
+            <button id="btn-reset" class="action-btn" type="button" title="Reset pins &amp; tension (R)">↻ Reset</button>
+            <button id="btn-new-seed" class="action-btn" type="button" title="Re-pin current grade with a fresh binding order">Re-Pin</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Cutaway SVG Stage -->
+      <section class="cutaway-stage" aria-label="Interactive cutaway lock cylinder">
+        <div class="stage-status-row">
+          <div id="tactile-pill" class="tactile-pill" role="status" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="tactile-text">Apply Tension (W/↑ or drag bar), select chamber (A/D or tap), then Lift (Space/Hold).</span>
+          </div>
+          <div id="pin-pips" class="pin-pips" aria-label="Chamber set progress"></div>
+        </div>
+
+        <div class="svg-frame" id="svg-frame">
+          <svg id="lock-svg" viewBox="0 0 860 360" width="100%" role="img" aria-label="Cutaway pin-tumbler lock cylinder">
+            <defs>
+              <!-- Steel & Brass Gradients -->
+              <linearGradient id="grad-steel-housing" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#2a313b"/>
+                <stop offset="18%" stop-color="#1e242c"/>
+                <stop offset="82%" stop-color="#171b22"/>
+                <stop offset="100%" stop-color="#101318"/>
+              </linearGradient>
+              <linearGradient id="grad-chamber-bore" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#0b0e12"/>
+                <stop offset="50%" stop-color="#141920"/>
+                <stop offset="100%" stop-color="#0a0c10"/>
+              </linearGradient>
+              <linearGradient id="grad-brass-plug" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#d8aa3e"/>
+                <stop offset="22%" stop-color="#f0ca63"/>
+                <stop offset="55%" stop-color="#b78928"/>
+                <stop offset="100%" stop-color="#7c5914"/>
+              </linearGradient>
+              <linearGradient id="grad-brass-pin" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#9b7019"/>
+                <stop offset="35%" stop-color="#f4d16c"/>
+                <stop offset="70%" stop-color="#d5a437"/>
+                <stop offset="100%" stop-color="#876012"/>
+              </linearGradient>
+              <linearGradient id="grad-driver-spool" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#7e5b14"/>
+                <stop offset="38%" stop-color="#e5b94c"/>
+                <stop offset="75%" stop-color="#b78928"/>
+                <stop offset="100%" stop-color="#694b0e"/>
+              </linearGradient>
+              <linearGradient id="grad-driver-serrated" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#7c8796"/>
+                <stop offset="38%" stop-color="#d8e0eb"/>
+                <stop offset="72%" stop-color="#9aa6b8"/>
+                <stop offset="100%" stop-color="#5d6673"/>
+              </linearGradient>
+              <linearGradient id="grad-pick-steel" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#dce4ef"/>
+                <stop offset="50%" stop-color="#9aa6b5"/>
+                <stop offset="100%" stop-color="#5e6875"/>
+              </linearGradient>
+              <linearGradient id="grad-shutter" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#272e38"/>
+                <stop offset="50%" stop-color="#1b2028"/>
+                <stop offset="100%" stop-color="#14181e"/>
+              </linearGradient>
+              <radialGradient id="grad-plug-face" cx="42%" cy="38%" r="60%">
+                <stop offset="0%" stop-color="#f3cf69"/>
+                <stop offset="65%" stop-color="#b78928"/>
+                <stop offset="100%" stop-color="#6e4e11"/>
+              </radialGradient>
+              <filter id="glow-emerald" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="3" result="blur"/>
+                <feMerge>
+                  <feMergeNode in="blur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+              <filter id="glow-crimson" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="3.5" result="blur"/>
+                <feMerge>
+                  <feMergeNode in="blur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+            </defs>
+
+            <!-- Subtle Background Grid -->
+            <rect x="0" y="0" width="860" height="360" fill="#101318" rx="10"/>
+            <g opacity="0.14" stroke="#364150" stroke-width="1">
+              <line x1="0" y1="90" x2="860" y2="90"/>
+              <line x1="0" y1="180" x2="860" y2="180"/>
+              <line x1="0" y1="270" x2="860" y2="270"/>
+              <line x1="170" y1="0" x2="170" y2="360"/>
+              <line x1="430" y1="0" x2="430" y2="360"/>
+              <line x1="690" y1="0" x2="690" y2="360"/>
+            </g>
+
+            <!-- Left Plug End-View & Rotation Dial -->
+            <g id="plug-dial-group">
+              <text x="92" y="42" text-anchor="middle" fill="#7d8897" font-size="10" font-family="ui-monospace, monospace" letter-spacing="1.4">PLUG FACE</text>
+              <!-- Outer housing collar -->
+              <circle cx="92" cy="176" r="68" fill="#181d24" stroke="#343e4d" stroke-width="2"/>
+              <circle cx="92" cy="176" r="60" fill="#0d1015" stroke="#262e39" stroke-width="1.5"/>
+              <!-- Degree ticks -->
+              <g stroke="#4b5768" stroke-width="1.3">
+                <line x1="92" y1="106" x2="92" y2="114"/>
+                <!-- 6 deg false-set tick -->
+                <line x1="99.3" y1="106.4" x2="98.5" y2="114.3" stroke="#e5b94c"/>
+                <!-- 45 deg open tick -->
+                <line x1="141.5" y1="126.5" x2="135.8" y2="132.2" stroke="#3ee88b"/>
+              </g>
+              <text x="103" y="102" fill="#b78928" font-size="8.5" font-family="ui-monospace, monospace">6°</text>
+              <text x="145" y="124" fill="#3ee88b" font-size="8.5" font-family="ui-monospace, monospace">45°</text>
+
+              <!-- Rotating Brass Plug Face -->
+              <g id="plug-face-rotor" transform="rotate(0 92 176)">
+                <circle cx="92" cy="176" r="52" fill="url(#grad-plug-face)" stroke="#684a0e" stroke-width="1.5"/>
+                <circle cx="92" cy="176" r="45" fill="none" stroke="#f7da7d" stroke-opacity="0.25" stroke-width="1"/>
+                <!-- Keyway profile -->
+                <path d="M87 136 L97 136 L97 154 L93 158 L93 172 L98 176 L98 192 L93 196 L93 214 L87 214 L87 186 L91 182 L91 168 L87 164 Z" fill="#0a0c10" stroke="#533a0b" stroke-width="1"/>
+                <!-- Tension wrench tail anchored in bottom of keyway -->
+                <g id="dial-wrench">
+                  <rect x="88" y="203" width="8" height="11" rx="1.5" fill="#9da9ba"/>
+                  <path d="M90 212 L90 280 Q90 288 82 290 L52 294" fill="none" stroke="#c3cedd" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M90 212 L90 280 Q90 288 82 290 L52 294" fill="none" stroke="#6d7888" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </g>
+              </g>
+
+              <!-- Tactile Torque Arc readout below dial -->
+              <text id="dial-torque-text" x="92" y="324" text-anchor="middle" fill="#9aa6b5" font-size="11" font-family="ui-monospace, monospace">TORQUE 0%</text>
+              <text id="dial-state-text" x="92" y="340" text-anchor="middle" fill="#6b7686" font-size="10" font-family="ui-monospace, monospace">LOCKED</text>
+            </g>
+
+            <!-- Locking Bolt / Latch Mechanism (Right) -->
+            <g id="bolt-group">
+              <rect x="748" y="132" width="30" height="106" rx="3" fill="#14181e" stroke="#2d3542" stroke-width="1.5"/>
+              <g id="locking-bolt" transform="translate(0 0)">
+                <rect x="752" y="152" width="76" height="66" rx="5" fill="url(#grad-pick-steel)" stroke="#4c5563" stroke-width="1.5"/>
+                <path d="M812 152 L828 164 L828 218 L812 218 Z" fill="#8995a6"/>
+                <line x1="766" y1="168" x2="796" y2="168" stroke="#454e5b" stroke-width="2" stroke-linecap="round"/>
+                <line x1="766" y1="202" x2="796" y2="202" stroke="#454e5b" stroke-width="2" stroke-linecap="round"/>
+                <text x="786" y="189" text-anchor="middle" fill="#181c23" font-size="10" font-weight="700" font-family="ui-monospace, monospace">BOLT</text>
+              </g>
+              <!-- Strike plate receiver -->
+              <path d="M832 138 L848 138 L848 232 L832 232" fill="none" stroke="#394352" stroke-width="2.5"/>
+            </g>
+
+            <!-- Main Lock Housing & Bible -->
+            <g id="housing-group">
+              <rect x="176" y="34" width="580" height="256" rx="10" fill="url(#grad-steel-housing)" stroke="#384252" stroke-width="2"/>
+              <!-- Machined mounting rivets -->
+              <circle cx="194" cy="52" r="5" fill="#11151b" stroke="#3c4656" stroke-width="1.2"/>
+              <circle cx="738" cy="52" r="5" fill="#11151b" stroke="#3c4656" stroke-width="1.2"/>
+              <circle cx="194" cy="272" r="5" fill="#11151b" stroke="#3c4656" stroke-width="1.2"/>
+              <circle cx="738" cy="272" r="5" fill="#11151b" stroke="#3c4656" stroke-width="1.2"/>
+
+              <!-- Upper Bible Backplate -->
+              <rect x="206" y="46" width="520" height="120" rx="4" fill="#12161c" stroke="#28303c" stroke-width="1"/>
+
+              <!-- Brass Plug Body -->
+              <rect x="184" y="166" width="564" height="112" rx="4" fill="url(#grad-brass-plug)" stroke="#684a10" stroke-width="1.5"/>
+              <!-- Keyway Channel Inside Plug -->
+              <rect x="184" y="220" width="564" height="50" fill="#0d1015" stroke="#533a0b" stroke-width="1"/>
+              <!-- Lower warding / pin rest ledge -->
+              <rect x="184" y="250" width="564" height="20" fill="#171b22"/>
+              <line x1="184" y1="250" x2="748" y2="250" stroke="#423315" stroke-width="1.2"/>
+
+              <!-- Shear Line Datum -->
+              <line id="shear-line" x1="178" y1="166" x2="754" y2="166" stroke="#8b96a6" stroke-width="1.6" stroke-dasharray="5 4"/>
+              <text x="742" y="159" text-anchor="end" fill="#8b96a6" font-size="9" font-family="ui-monospace, monospace" letter-spacing="1">SHEAR LINE</text>
+            </g>
+
+            <!-- Dynamic Chambers (Bores, Springs, Driver Pins, Key Pins, Hitboxes) -->
+            <g id="chambers-layer"></g>
+
+            <!-- Blind Listen Inspection Shutter (slidable over pins/springs) -->
+            <g id="blind-shutter" opacity="0" pointer-events="none">
+              <rect x="206" y="46" width="520" height="172" rx="4" fill="url(#grad-shutter)" stroke="#3e4858" stroke-width="1.5"/>
+              <line x1="218" y1="58" x2="714" y2="58" stroke="#303846" stroke-width="1"/>
+              <line x1="218" y1="206" x2="714" y2="206" stroke="#303846" stroke-width="1"/>
+              <text x="466" y="128" text-anchor="middle" fill="#8d99aa" font-size="14" font-weight="600" font-family="ui-monospace, monospace" letter-spacing="3">BLIND INSPECTION SHIELD</text>
+              <text x="466" y="148" text-anchor="middle" fill="#5e6978" font-size="11" font-family="system-ui, sans-serif">Listen for bind scrapes, serration ticks &amp; false-set clunks</text>
+            </g>
+
+            <!-- Cutaway Tension Wrench Foot (Bottom-left of keyway) -->
+            <g id="cutaway-wrench">
+              <path d="M168 258 L208 258 L208 267 L172 267 Q162 267 162 278 L162 308" fill="none" stroke="#b6c2d2" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+
+            <!-- Hook Pick (Moves horizontally & lifts vertically) -->
+            <g id="hook-pick">
+              <!-- Shaft & Curved Hook Tip generated relative to pick origin -->
+              <path id="pick-shaft" d="M 135 262 L 260 262 Q 268 262 271 255 L 274 246 Q 275 243 278 245 L 280 251 Q 280 266 266 268 L 135 268 Z" fill="url(#grad-pick-steel)" stroke="#4c5563" stroke-width="1"/>
+              <!-- Pick Handle -->
+              <rect x="76" y="255" width="70" height="18" rx="4" fill="#232a33" stroke="#485364" stroke-width="1.2"/>
+              <line x1="90" y1="260" x2="132" y2="260" stroke="#3b4454" stroke-width="1.5"/>
+              <line x1="90" y1="268" x2="132" y2="268" stroke="#3b4454" stroke-width="1.5"/>
+            </g>
+
+            <!-- Chamber Selector Labels & Click Hit Targets along bottom -->
+            <g id="chamber-labels-layer"></g>
+
+            <!-- Shear Flash Overlay -->
+            <line id="shear-flash" x1="184" y1="166" x2="748" y2="166" stroke="#3ee88b" stroke-width="3" opacity="0" pointer-events="none"/>
+          </svg>
+
+          <!-- First-Load Quick Cue Overlay -->
+          <div id="onboarding-cue" class="onboarding-cue" aria-hidden="true">
+            <span><strong>1.</strong> Set Tension <kbd>W</kbd>/<kbd>↑</kbd></span>
+            <span><strong>2.</strong> Find Binding Pin <kbd>A</kbd>/<kbd>D</kbd></span>
+            <span><strong>3.</strong> Lift to Shear <kbd>Space</kbd> / Drag</span>
+          </div>
+
+          <!-- Victory Overlay Banner inside Stage -->
+          <div id="victory-overlay" class="victory-overlay" hidden>
+            <div class="victory-card">
+              <div class="victory-badge">VAULT OPENED</div>
+              <h3 id="victory-title" class="victory-title">Brass Padlock Cracked</h3>
+              <div class="victory-stats">
+                <div>
+                  <span class="v-label">Crack Time</span>
+                  <span id="victory-time" class="v-val mono">00:14.2</span>
+                </div>
+                <div>
+                  <span class="v-label">Personal Best</span>
+                  <span id="victory-best" class="v-val mono">—</span>
+                </div>
+                <div>
+                  <span class="v-label">Oversets</span>
+                  <span id="victory-oversets" class="v-val mono">0</span>
+                </div>
+              </div>
+              <div class="victory-actions">
+                <button id="btn-next-vault" class="btn-primary" type="button">Next Vault →</button>
+                <button id="btn-replay-vault" class="btn-secondary" type="button">Re-Pin &amp; Replay</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tactile Control Deck (Desktop Mouse + Mobile 390px Touch + Visual Readout) -->
+      <section class="control-deck" aria-label="Lockpicking tactile controls">
+        <!-- Tension Wrench Control -->
+        <div class="deck-card deck-tension">
+          <div class="deck-head">
+            <span class="deck-title">Tension Wrench Torque</span>
+            <span id="tension-zone-badge" class="zone-badge">Idle (0%)</span>
+          </div>
+          <div class="tension-track-wrap">
+            <button id="btn-tension-down" class="nudge-btn" type="button" aria-label="Decrease tension">−</button>
+            <div class="slider-stack">
+              <div class="torque-zones-bar" aria-hidden="true">
+                <span class="tz tz-low" title="Too light: pins spring back"></span>
+                <span class="tz tz-counter" title="Counter-rotation window for Spool pins"></span>
+                <span class="tz tz-bind" title="Sweet-spot binding torque"></span>
+                <span class="tz tz-over" title="Over-torque jam risk"></span>
+              </div>
+              <input id="slider-tension" class="tactile-slider" type="range" min="0" max="100" step="1" value="0" aria-label="Tension wrench torque percentage">
+            </div>
+            <button id="btn-tension-up" class="nudge-btn" type="button" aria-label="Increase tension">+</button>
+          </div>
+          <div class="deck-foot">
+            <span><kbd>W</kbd>/<kbd>↑</kbd> Torque · <kbd>S</kbd>/<kbd>↓</kbd> Ease</span>
+            <button id="btn-release-tension" class="text-link-btn" type="button">Release (0%)</button>
+          </div>
+        </div>
+
+        <!-- Chamber & Pick Lift Control -->
+        <div class="deck-card deck-pick">
+          <div class="deck-head">
+            <span class="deck-title">Hook Pick · <span id="active-chamber-readout" class="mono">Chamber 1</span></span>
+            <span id="pick-height-readout" class="zone-badge mono">Lift 0%</span>
+          </div>
+          <div class="pick-controls-row">
+            <div class="chamber-stepper">
+              <button id="btn-prev-chamber" class="nudge-btn" type="button" aria-label="Previous chamber">◀</button>
+              <div id="chamber-quick-btns" class="chamber-quick-btns" role="group" aria-label="Select chamber"></div>
+              <button id="btn-next-chamber" class="nudge-btn" type="button" aria-label="Next chamber">▶</button>
+            </div>
+            <button id="btn-hold-lift" class="lift-hold-btn" type="button">
+              <span>HOLD TO LIFT</span>
+              <small>Space / Hold</small>
+            </button>
+          </div>
+          <div class="lift-slider-row">
+            <span class="mini-label">Precision Lift</span>
+            <input id="slider-lift" class="tactile-slider" type="range" min="0" max="100" step="0.5" value="0" aria-label="Manual pick lift height">
+          </div>
+        </div>
+      </section>
+
+      <!-- Collapsible Field Manual & Vault Ledger -->
+      <section id="manual-drawer" class="manual-drawer" hidden>
+        <div class="manual-grid">
+          <div class="manual-col">
+            <h3>Pin Mechanics Field Manual</h3>
+            <ul class="pin-guide-list">
+              <li>
+                <span class="pin-swatch swatch-std" aria-hidden="true"></span>
+                <div>
+                  <strong>Standard Pins</strong>
+                  <p>Apply 22%–82% torque to bind the active chamber in sequence. Lift smoothly to the shear line for one crisp click. Pushing past shear oversets and drops the pin.</p>
+                </div>
+              </li>
+              <li>
+                <span class="pin-swatch swatch-spool" aria-hidden="true"></span>
+                <div>
+                  <strong>Spool Pins (False Set)</strong>
+                  <p>The narrow waist drops the plug into a dramatic <strong>6° False Set</strong>. Ease tension down into the <strong>14%–44% Counter-Rotation</strong> window while lifting to clear the lip.</p>
+                </div>
+              </li>
+              <li>
+                <span class="pin-swatch swatch-serrated" aria-hidden="true"></span>
+                <div>
+                  <strong>Serrated Pins</strong>
+                  <p>Catch on 2–3 shallow grooves with sharp <em>micro-ticks</em> before true shear. Don't stop at the first tick—keep lifting gently until the deeper hollow shear click seats the pin.</p>
+                </div>
+              </li>
+            </ul>
+          </div>
+          <div class="manual-col">
+            <h3>Vault Ledger &amp; Personal Bests</h3>
+            <div class="ledger-summary">
+              <div class="ledger-stat">
+                <span>Vaults Cracked</span>
+                <strong id="stat-total" class="mono">0</strong>
+              </div>
+              <div class="ledger-stat">
+                <span>Daily Streak</span>
+                <strong id="stat-streak" class="mono">0 days</strong>
+              </div>
+            </div>
+            <div id="ledger-records" class="ledger-records"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      Built with Gemini 4 Hydrogen · <a href="https://mehditalebi.dev/">mehditalebi.dev</a>
+    </footer>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

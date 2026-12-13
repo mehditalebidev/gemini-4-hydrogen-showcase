@@ -1,0 +1,8 @@
+.git
+.gitignore
+.wrangler
+README.md
+LICENSE
+ideas.md
+wrangler.jsonc
+verify.mjs

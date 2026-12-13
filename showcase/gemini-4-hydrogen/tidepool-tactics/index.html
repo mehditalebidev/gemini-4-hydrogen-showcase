@@ -1,0 +1,2717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23181715'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23d4a84f'/%3E%3C/svg%3E">
+<title>Tidepool Tactics — Marine Ecology Hex Strategy</title>
+  <style>
+    :root {
+      --bg-mist: #e6f1ee;
+      --bg-mist-deep: #d6e6e1;
+      --paper: #f4f8f6;
+      --paper-warm: #f8faf8;
+      --ink: #103b3a;
+      --ink-mid: #285b58;
+      --ink-muted: #527775;
+      --teal: #15605b;
+      --teal-bright: #1e7c74;
+      --teal-wash: #cde5df;
+      --coral: #e06346;
+      --coral-deep: #b54128;
+      --coral-wash: #f8dcd4;
+      --gold: #c9932c;
+      --gold-soft: #f3e6c8;
+      --line: rgba(16, 59, 58, 0.17);
+      --line-soft: rgba(16, 59, 58, 0.08);
+      --shadow-plate: 0 10px 30px rgba(16, 59, 58, 0.08), 0 2px 6px rgba(16, 59, 58, 0.05);
+      --font-sans: "Gill Sans", "Trebuchet MS", Optima, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-serif: Georgia, "Times New Roman", serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      --radius: 12px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-mist);
+      background-image:
+        radial-gradient(ellipse 70% 50% at 15% 10%, rgba(205, 229, 223, 0.85), transparent 65%),
+        radial-gradient(ellipse 60% 45% at 88% 82%, rgba(224, 99, 70, 0.09), transparent 60%),
+        radial-gradient(ellipse 55% 40% at 75% 12%, rgba(201, 147, 44, 0.09), transparent 55%);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2.5px solid var(--gold);
+      outline-offset: 2px;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 20px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(244, 248, 246, 0.85);
+      backdrop-filter: blur(8px);
+      font-size: 0.9rem;
+    }
+
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .topbar-link {
+      text-decoration: none;
+      color: var(--ink-mid);
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: background-color 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .topbar-link:hover {
+      background: var(--teal-wash);
+      color: var(--ink);
+    }
+
+    .topbar-title {
+      font-family: var(--font-serif);
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .plate-tag {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 2px 7px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--ink-muted);
+      background: var(--paper-warm);
+    }
+
+    /* Main Layout */
+    .shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px 18px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.48fr) minmax(320px, 410px);
+      gap: 18px;
+      align-items: start;
+    }
+
+    /* Botanical Field Plate Card */
+    .plate {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-plate);
+      position: relative;
+      padding: 14px;
+    }
+
+    .plate::after {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border: 1px solid var(--line-soft);
+      border-radius: calc(var(--radius) - 4px);
+      pointer-events: none;
+    }
+
+    /* Score & Tide HUD */
+    .hud-bar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line-soft);
+      position: relative;
+      z-index: 1;
+    }
+
+    .faction-score {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .faction-score.ai {
+      align-items: flex-end;
+      text-align: right;
+    }
+
+    .faction-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+
+    .faction-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .faction-dot.player {
+      background: var(--teal);
+      box-shadow: 0 0 0 2px var(--teal-wash);
+    }
+
+    .faction-dot.ai {
+      background: var(--coral);
+      box-shadow: 0 0 0 2px var(--coral-wash);
+    }
+
+    .score-num {
+      font-family: var(--font-mono);
+      font-size: 1.55rem;
+      font-weight: 700;
+      line-height: 1.1;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .score-num.player { color: var(--ink); }
+    .score-num.ai { color: var(--coral-deep); }
+
+    .score-sub {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+
+    /* Tide Pill Center */
+    .tide-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      background: var(--paper-warm);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+    }
+
+    .tide-wheel-svg {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+    }
+
+    .tide-meta {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+
+    .tide-phase-name {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--ink);
+    }
+
+    .tide-turn-info {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+    }
+
+    /* Biomass Tug Bar */
+    .biomass-bar-wrap {
+      margin: 10px 0 8px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .biomass-track {
+      height: 7px;
+      background: var(--coral-wash);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--line-soft);
+      display: flex;
+    }
+
+    .biomass-fill-player {
+      background: linear-gradient(90deg, var(--ink), var(--teal-bright));
+      height: 100%;
+      transition: width 0.35s ease;
+    }
+
+    /* Reef Stage */
+    .reef-stage {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #reef-svg {
+      width: 100%;
+      max-width: 680px;
+      height: auto;
+      display: block;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .hex-cell {
+      cursor: pointer;
+      transition: opacity 0.2s ease;
+    }
+
+    .hex-cell:focus-visible {
+      outline: none;
+    }
+
+    .hex-cell:focus-visible .hex-outline {
+      stroke: var(--gold);
+      stroke-width: 2.8;
+    }
+
+    .hex-poly {
+      transition: fill 0.45s ease, stroke 0.2s ease, stroke-width 0.2s ease;
+    }
+
+    .hex-water {
+      transition: opacity 0.6s ease;
+      pointer-events: none;
+    }
+
+    .hex-cell.is-valid-hover:hover .hex-outline {
+      stroke: var(--teal-bright);
+      stroke-width: 2.3;
+    }
+
+    .hex-cell.is-invalid-hover:hover .hex-outline {
+      stroke: var(--coral);
+      stroke-width: 1.8;
+      stroke-dasharray: 3 3;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.92); opacity: 0.9; }
+      50% { transform: scale(1.05); opacity: 0.45; }
+      100% { transform: scale(0.92); opacity: 0.9; }
+    }
+
+    .last-move-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseRing 2s ease-in-out infinite;
+    }
+
+    @keyframes tideBannerIn {
+      0% { opacity: 0; transform: translateY(-6px); }
+      15% { opacity: 1; transform: translateY(0); }
+      85% { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(-4px); }
+    }
+
+    .tide-toast {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(16, 59, 58, 0.93);
+      color: #f4f8f6;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      letter-spacing: 0.02em;
+      box-shadow: 0 6px 18px rgba(16, 59, 58, 0.22);
+      pointer-events: none;
+      opacity: 0;
+      z-index: 5;
+      white-space: nowrap;
+      max-width: 92%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tide-toast.show {
+      animation: tideBannerIn 2.8s ease forwards;
+    }
+
+    /* Inspector Strip under Grid */
+    .inspector-bar {
+      width: 100%;
+      margin-top: 8px;
+      padding: 8px 12px;
+      background: var(--paper-warm);
+      border: 1px solid var(--line-soft);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 40px;
+      font-size: 0.84rem;
+      color: var(--ink-mid);
+    }
+
+    .inspector-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .badge.good {
+      background: var(--teal-wash);
+      border-color: rgba(21, 96, 91, 0.35);
+      color: var(--ink);
+    }
+
+    .badge.warn {
+      background: var(--coral-wash);
+      border-color: rgba(181, 65, 40, 0.35);
+      color: var(--coral-deep);
+    }
+
+    .badge.gold {
+      background: var(--gold-soft);
+      border-color: rgba(201, 147, 44, 0.45);
+      color: #6b490c;
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .legend-swatch {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .swatch-box {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      border: 1px solid var(--line);
+    }
+
+    /* Right Column Controls */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .section-title {
+      font-family: var(--font-serif);
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 0;
+      color: var(--ink);
+    }
+
+    .section-hint {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+    }
+
+    /* Species Palette */
+    .species-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .species-card {
+      width: 100%;
+      text-align: left;
+      background: var(--paper-warm);
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 11px;
+      display: grid;
+      grid-template-columns: 42px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      cursor: pointer;
+      color: var(--ink);
+      font-family: inherit;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+    }
+
+    .species-card:hover:not(:disabled) {
+      border-color: var(--teal-bright);
+      background: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    .species-card.active {
+      border-color: var(--ink);
+      background: #ffffff;
+      box-shadow: 0 0 0 2px var(--teal-wash);
+    }
+
+    .species-card:disabled {
+      opacity: 0.56;
+      cursor: not-allowed;
+    }
+
+    .species-icon-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      background: var(--bg-mist);
+      border: 1px solid var(--line-soft);
+      display: grid;
+      place-items: center;
+    }
+
+    .species-card.active .species-icon-box {
+      background: var(--teal-wash);
+      border-color: rgba(16, 59, 58, 0.25);
+    }
+
+    .species-info {
+      min-width: 0;
+    }
+
+    .species-name-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .species-name {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 0.96rem;
+    }
+
+    .species-latin {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+    }
+
+    .species-desc {
+      font-size: 0.77rem;
+      color: var(--ink-mid);
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+
+    .species-stats {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+    }
+
+    .vitality-pill {
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--teal-wash);
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .cooldown-pill {
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--coral-wash);
+      color: var(--coral-deep);
+      font-weight: 700;
+    }
+
+    /* Controls & Settings */
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--paper-warm);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #ffffff;
+      border-color: var(--teal-bright);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn.primary {
+      background: var(--ink);
+      color: #f4f8f6;
+      border-color: var(--ink);
+    }
+
+    .btn.primary:hover:not(:disabled) {
+      background: var(--teal);
+      border-color: var(--teal);
+    }
+
+    .btn-full {
+      grid-column: 1 / -1;
+    }
+
+    .select-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .field-label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+
+    .select-input {
+      width: 100%;
+      padding: 7px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: var(--paper-warm);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 0.83rem;
+      font-weight: 600;
+    }
+
+    /* Field Log & Stats */
+    .field-log {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 120px;
+      overflow-y: auto;
+      position: relative;
+      z-index: 1;
+      font-size: 0.8rem;
+    }
+
+    .log-item {
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: var(--paper-warm);
+      border-left: 3px solid var(--line);
+      color: var(--ink-mid);
+    }
+
+    .log-item.player { border-left-color: var(--teal-bright); }
+    .log-item.ai { border-left-color: var(--coral); }
+    .log-item.tide { border-left-color: var(--gold); background: #faf6eb; color: #5b400b; }
+
+    .record-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      position: relative;
+      z-index: 1;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line-soft);
+    }
+
+    .record-cell {
+      text-align: center;
+      padding: 5px 4px;
+      background: var(--paper-warm);
+      border-radius: 6px;
+      border: 1px solid var(--line-soft);
+    }
+
+    .record-val {
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .record-lbl {
+      font-size: 0.67rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+    }
+
+    /* End-of-Match Banner inside Plate */
+    .match-banner {
+      display: none;
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--gold);
+      background: linear-gradient(135deg, #fbf7ec, #f4f8f6);
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .match-banner.visible {
+      display: flex;
+    }
+
+    .match-banner-title {
+      font-family: var(--font-serif);
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .match-banner-sub {
+      font-size: 0.84rem;
+      color: var(--ink-mid);
+    }
+
+    /* Field Guide Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(16, 59, 58, 0.45);
+      backdrop-filter: blur(3px);
+      display: none;
+      place-items: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: grid;
+    }
+
+    .modal-card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      max-width: 580px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 18px 20px;
+      box-shadow: 0 20px 45px rgba(16, 59, 58, 0.25);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line-soft);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      font-family: var(--font-serif);
+      font-size: 1.2rem;
+      margin: 0;
+    }
+
+    .guide-list {
+      margin: 8px 0 14px;
+      padding-left: 18px;
+      font-size: 0.88rem;
+      color: var(--ink-mid);
+    }
+
+    .guide-list li {
+      margin-bottom: 6px;
+    }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      padding: 14px 16px 24px;
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+
+    .footer a {
+      color: var(--ink-mid);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 979px) {
+      .shell {
+        grid-template-columns: 1fr;
+        padding: 12px 12px 18px;
+        gap: 14px;
+      }
+
+      .species-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      .topbar {
+        padding: 8px 12px;
+        font-size: 0.82rem;
+      }
+
+      .plate-tag {
+        display: none;
+      }
+
+      .hud-bar {
+        grid-template-columns: 1fr auto 1fr;
+        gap: 6px;
+      }
+
+      .score-num {
+        font-size: 1.25rem;
+      }
+
+      .score-sub {
+        display: none;
+      }
+
+      .tide-pill {
+        padding: 4px 8px;
+        gap: 6px;
+      }
+
+      .tide-wheel-svg {
+        width: 28px;
+        height: 28px;
+      }
+
+      .tide-phase-name {
+        font-size: 0.8rem;
+      }
+
+      .species-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .inspector-bar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .match-banner {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="topbar-link" href="https://mehditalebi.dev/">← mehditalebi.dev</a>
+      <span class="topbar-title">
+        Tidepool Tactics
+        <span class="plate-tag">Plate VI · Littoral</span>
+      </span>
+    </div>
+    <div class="topbar-right">
+      <a class="topbar-link" href="../">All 10</a>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- Left: Interactive Hex Reef Plate -->
+    <section class="plate" aria-label="Interactive Tidepool Hex Reef">
+      <div class="hud-bar">
+        <div class="faction-score player">
+          <div class="faction-label">
+            <span class="faction-dot player"></span>
+            <span>Kelp-Teal (You)</span>
+          </div>
+          <div class="score-num player">
+            <span id="score-player">0</span>
+            <span class="score-sub" id="sub-player">0 live + 0 tide</span>
+          </div>
+        </div>
+
+        <div class="tide-pill" aria-live="polite">
+          <svg class="tide-wheel-svg" viewBox="0 0 40 40" aria-hidden="true">
+            <circle cx="20" cy="20" r="17" fill="#e6f1ee" stroke="#103b3a" stroke-opacity="0.22" stroke-width="1.5"/>
+            <path id="tide-arc-0" d="M20 3 A17 17 0 0 1 37 20 L20 20 Z" fill="#cde5df" opacity="0.45"/>
+            <path id="tide-arc-1" d="M37 20 A17 17 0 0 1 20 37 L20 20 Z" fill="#9bd0c7" opacity="0.45"/>
+            <path id="tide-arc-2" d="M20 37 A17 17 0 0 1 3 20 L20 20 Z" fill="#1e7c74" opacity="0.45"/>
+            <path id="tide-arc-3" d="M3 20 A17 17 0 0 1 20 3 L20 20 Z" fill="#c9932c" opacity="0.45"/>
+            <circle cx="20" cy="20" r="7" fill="#f4f8f6" stroke="#103b3a" stroke-width="1.2"/>
+            <line id="tide-needle" x1="20" y1="20" x2="28" y2="12" stroke="#103b3a" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="20" cy="20" r="2.2" fill="#c9932c"/>
+          </svg>
+          <div class="tide-meta">
+            <span class="tide-phase-name" id="tide-phase-label">Low Tide</span>
+            <span class="tide-turn-info" id="turn-label">Turn 1 / 12</span>
+          </div>
+        </div>
+
+        <div class="faction-score ai">
+          <div class="faction-label">
+            <span id="ai-name-label">Crimson Reef</span>
+            <span class="faction-dot ai"></span>
+          </div>
+          <div class="score-num ai">
+            <span class="score-sub" id="sub-ai">0 live + 0 tide</span>
+            <span id="score-ai">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="biomass-bar-wrap" aria-hidden="true">
+        <div class="biomass-track">
+          <div class="biomass-fill-player" id="biomass-fill" style="width: 50%;"></div>
+        </div>
+      </div>
+
+      <div class="reef-stage">
+        <div class="tide-toast" id="tide-toast" role="status" aria-live="polite"></div>
+
+        <svg id="reef-svg" viewBox="-262 -232 524 464" role="grid" aria-label="37-cell Tidepool Hex Grid">
+          <defs>
+            <!-- Subtle watercolor washes for elevation bands -->
+            <radialGradient id="grad-basin" cx="45%" cy="40%" r="70%">
+              <stop offset="0%" stop-color="#c9e3de"/>
+              <stop offset="100%" stop-color="#afd4cd"/>
+            </radialGradient>
+            <radialGradient id="grad-shelf" cx="45%" cy="40%" r="70%">
+              <stop offset="0%" stop-color="#e3efe9"/>
+              <stop offset="100%" stop-color="#d2e4dc"/>
+            </radialGradient>
+            <radialGradient id="grad-crest" cx="45%" cy="40%" r="70%">
+              <stop offset="0%" stop-color="#f6f1e4"/>
+              <stop offset="100%" stop-color="#e8dfc9"/>
+            </radialGradient>
+            <linearGradient id="grad-water" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#1e7c74" stop-opacity="0.28"/>
+              <stop offset="50%" stop-color="#2c8f88" stop-opacity="0.18"/>
+              <stop offset="100%" stop-color="#103b3a" stop-opacity="0.26"/>
+            </linearGradient>
+            <pattern id="wave-hatch" width="16" height="10" patternUnits="userSpaceOnUse">
+              <path d="M0 5 Q4 2 8 5 T16 5" fill="none" stroke="#15605b" stroke-opacity="0.2" stroke-width="0.9"/>
+            </pattern>
+          </defs>
+
+          <!-- Botanical Plate Frame Ornaments -->
+          <g aria-hidden="true" opacity="0.55">
+            <circle cx="0" cy="0" r="222" fill="none" stroke="#103b3a" stroke-opacity="0.14" stroke-dasharray="3 5"/>
+            <text x="-248" y="-212" font-family="Georgia, serif" font-style="italic" font-size="10.5" fill="#527775">Fig. 1 — Intertidal Hex Quadrat</text>
+            <text x="248" y="-212" text-anchor="end" font-family="ui-monospace, monospace" font-size="9.5" fill="#527775" id="svg-map-label">CRESCENT ATOLL</text>
+            <text x="-248" y="220" font-family="ui-monospace, monospace" font-size="9" fill="#527775">37 CELLS · RADIUS 3</text>
+            <text x="248" y="220" text-anchor="end" font-family="Georgia, serif" font-style="italic" font-size="10" fill="#527775" id="svg-water-label">Water: Basin (−2m)</text>
+          </g>
+
+          <g id="hex-layer"></g>
+          <g id="preview-layer" pointer-events="none"></g>
+        </svg>
+
+        <div class="inspector-bar" id="inspector-bar" aria-live="polite">
+          <div class="inspector-main" id="inspector-text">
+            <span>Select a species &amp; click any valid hex to colonize the reef.</span>
+          </div>
+          <div class="legend-row">
+            <span class="legend-swatch"><span class="swatch-box" style="background:#b7d8d2;"></span>Basin</span>
+            <span class="legend-swatch"><span class="swatch-box" style="background:#d9e8e1;"></span>Shelf</span>
+            <span class="legend-swatch"><span class="swatch-box" style="background:#eee5cf;"></span>Crest</span>
+          </div>
+        </div>
+
+        <div class="match-banner" id="match-banner" role="status" aria-live="polite">
+          <div>
+            <div class="match-banner-title" id="banner-title">Match Complete</div>
+            <div class="match-banner-sub" id="banner-sub">Final biomass tally</div>
+          </div>
+          <button class="btn primary" id="banner-restart-btn" type="button">Play New Tide</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Species Palette, Controls & Field Notes -->
+    <aside class="sidebar">
+      <section class="plate" aria-label="Marine Species Palette">
+        <div class="section-header">
+          <h2 class="section-title">Species Specimen Palette</h2>
+          <span class="section-hint" id="turn-status-hint">Your Move</span>
+        </div>
+
+        <div class="species-grid" id="species-grid" role="radiogroup" aria-label="Select Marine Species">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <section class="plate" aria-label="Tidepool Match Controls">
+        <div class="section-header">
+          <h2 class="section-title">Reef Parameters</h2>
+          <button class="btn" id="guide-btn" type="button" style="padding:4px 9px; font-size:0.76rem;">Field Guide</button>
+        </div>
+
+        <div class="select-group">
+          <label class="field-label">
+            <span>Opponent AI</span>
+            <select class="select-input" id="difficulty-select">
+              <option value="novice">Tidal Novice</option>
+              <option value="tactician" selected>Reef Tactician</option>
+              <option value="master">Abyssal Master</option>
+            </select>
+          </label>
+          <label class="field-label">
+            <span>Reef Contour</span>
+            <select class="select-input" id="map-select">
+              <option value="crescent" selected>Crescent Atoll</option>
+              <option value="lagoons">Twin Lagoons</option>
+              <option value="stepped">Stepped Shelf</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="controls-row">
+          <button class="btn" id="undo-btn" type="button" disabled>↩ Undo Move</button>
+          <button class="btn" id="mute-btn" type="button" aria-pressed="false">🔊 Audio On</button>
+          <button class="btn" id="pass-btn" type="button" style="display:none;">Pass Turn</button>
+          <button class="btn primary btn-full" id="restart-btn" type="button">↻ New Match</button>
+        </div>
+      </section>
+
+      <section class="plate" aria-label="Field Observations and Record">
+        <div class="section-header">
+          <h2 class="section-title">Field Log &amp; Record</h2>
+          <span class="section-hint" id="streak-badge">Streak: 0</span>
+        </div>
+        <ul class="field-log" id="field-log" aria-live="polite"></ul>
+
+        <div class="record-grid" aria-label="Saved Match Record">
+          <div class="record-cell">
+            <div class="record-val" id="stat-wins">0</div>
+            <div class="record-lbl">Wins</div>
+          </div>
+          <div class="record-cell">
+            <div class="record-val" id="stat-losses">0</div>
+            <div class="record-lbl">Losses</div>
+          </div>
+          <div class="record-cell">
+            <div class="record-val" id="stat-draws">0</div>
+            <div class="record-lbl">Draws</div>
+          </div>
+          <div class="record-cell">
+            <div class="record-val" id="stat-margin">—</div>
+            <div class="record-lbl">Best Margin</div>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    Built with Gemini 4 Hydrogen · <a href="https://mehditalebi.dev/">mehditalebi.dev</a>
+  </footer>
+
+  <!-- Field Guide Modal -->
+  <div class="modal-backdrop" id="guide-modal" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="guide-title">Naturalist Field Guide — Tidepool Tactics</h2>
+        <button class="btn" id="close-guide-btn" type="button" aria-label="Close Field Guide">✕ Close</button>
+      </div>
+      <p style="font-size:0.88rem; margin-top:0; color:var(--ink-mid);">
+        Compete against the Crimson Reef over <strong>12 turns (4 tidal phases)</strong> to cultivate the highest total biomass: <em>living vitality + shield + harvested tide biomass</em>.
+      </p>
+      <h3 style="font-family:var(--font-serif); font-size:0.98rem; margin:12px 0 4px;">Tidal Cycle (Shifts every 3 turns)</h3>
+      <ul class="guide-list">
+        <li><strong>Turns 1–3 · Low Tide:</strong> Only deep <em>Basin</em> cells are flooded.</li>
+        <li><strong>Turns 4–6 · Rising Tide:</strong> <em>Basin + Shelf</em> cells are flooded.</li>
+        <li><strong>Turns 7–9 · High Tide:</strong> Entire reef (<em>Basin + Shelf + Crest</em>) is flooded! Kelp spores sprout &amp; Sea Stars pulse each turn.</li>
+        <li><strong>Turns 10–12 · Ebbing Tide:</strong> Water recedes back to <em>Basin + Shelf</em>.</li>
+      </ul>
+      <h3 style="font-family:var(--font-serif); font-size:0.98rem; margin:12px 0 4px;">Marine Species</h3>
+      <ul class="guide-list">
+        <li><strong>Kelp (2 ♥):</strong> Anchors in Basin/Shelf (or Crest at High Tide). Flooded Kelp yields <strong>+2 biomass/turn</strong>. At High Tide, your oldest eligible Kelp sprouts a 1 ♥ spore into an adjacent empty Basin.</li>
+        <li><strong>Barnacle (2 ♥):</strong> Colonizes any elevation. Gains <strong>+1 Shield</strong> per adjacent friendly Barnacle (max +2). Exposed Crest Barnacles yield <strong>+2 biomass/turn</strong>; otherwise +1.</li>
+        <li><strong>Sea Star (3 ♥ · 1-turn cooldown):</strong> Predator. On placement, strikes 1 adjacent enemy for <strong>2 damage</strong> — converting a 1 ♥ Kelp or Barnacle to your side! Pulses −1 damage to 1 adjacent enemy on High Tide turns.</li>
+        <li><strong>Anemone (3 ♥):</strong> Anchors in Basin/Shelf (or Crest at High Tide). New enemy placements adjacent to your Anemone take <strong>−1 ♥ sting</strong> immediately. Flooded Shelf Anemones yield <strong>+2 biomass/turn</strong>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =========================================================
+         1. Constants, Coordinates & Species Definitions
+         ========================================================= */
+      const RADIUS = 3;
+      const HEX_R = 34;
+      const SQRT3 = Math.sqrt(3);
+      const MAX_ROUNDS = 12;
+
+      const STORAGE_STATS = "gemini-4-hydrogen:tidepool-tactics:stats";
+      const STORAGE_SETTINGS = "gemini-4-hydrogen:tidepool-tactics:settings";
+
+      const PLAYER = 1;
+      const AI = 2;
+
+      // Elevation tiers: 0 = Basin (deep), 1 = Shelf (mid), 2 = Crest (high)
+      const ELEV_NAMES = ["Basin", "Shelf", "Crest"];
+
+      // Tide schedule across 12 rounds (each phase lasts 3 rounds)
+      const TIDE_PHASES = [
+        { id: "low", name: "Low Tide", waterLevel: 0, waterLabel: "Water: Basin (−2m)", angle: -45 },
+        { id: "rising", name: "Rising Tide", waterLevel: 1, waterLabel: "Water: Basin + Shelf (−1m)", angle: 45 },
+        { id: "high", name: "High Tide", waterLevel: 2, waterLabel: "Water: Full Flood (+0m)", angle: 135 },
+        { id: "ebbing", name: "Ebbing Tide", waterLevel: 1, waterLabel: "Water: Basin + Shelf (−1m)", angle: 225 }
+      ];
+
+      const SPECIES = {
+        kelp: {
+          id: "kelp",
+          name: "Kelp",
+          latin: "Macrocystis",
+          baseVit: 2,
+          cooldown: 0,
+          shortRule: "Basin/Shelf · +2 flooded · High Tide spore"
+        },
+        barnacle: {
+          id: "barnacle",
+          name: "Barnacle",
+          latin: "Balanus",
+          baseVit: 2,
+          cooldown: 0,
+          shortRule: "Any hex · +1 shield/ally · +2 dry Crest"
+        },
+        seastar: {
+          id: "seastar",
+          name: "Sea Star",
+          latin: "Pisaster",
+          baseVit: 3,
+          cooldown: 1,
+          shortRule: "Predator · −2 hit / convert 1♥ · 1t CD"
+        },
+        anemone: {
+          id: "anemone",
+          name: "Anemone",
+          latin: "Anthopleura",
+          baseVit: 3,
+          cooldown: 0,
+          shortRule: "Basin/Shelf · Stings new foe −1♥ · +2 Shelf"
+        }
+      };
+
+      const SPECIES_ORDER = ["kelp", "barnacle", "seastar", "anemone"];
+
+      const AXIAL_DIRS = [
+        [1, 0], [1, -1], [0, -1],
+        [-1, 0], [-1, 1], [0, 1]
+      ];
+
+      // Build canonical 37-cell hex coordinate table
+      const CELLS = [];
+      const KEY_TO_IDX = new Map();
+
+      for (let r = -RADIUS; r <= RADIUS; r++) {
+        const qMin = Math.max(-RADIUS, -r - RADIUS);
+        const qMax = Math.min(RADIUS, -r + RADIUS);
+        for (let q = qMin; q <= qMax; q++) {
+          const idx = CELLS.length;
+          const x = HEX_R * SQRT3 * (q + r / 2);
+          const y = HEX_R * 1.5 * r;
+          const dist = (Math.abs(q) + Math.abs(r) + Math.abs(q + r)) / 2;
+          const key = `${q},${r}`;
+          KEY_TO_IDX.set(key, idx);
+          CELLS.push({ idx, q, r, x, y, dist, neighbors: [] });
+        }
+      }
+
+      // Precompute neighbor indices for O(1) adjacency checks
+      for (const cell of CELLS) {
+        for (const [dq, dr] of AXIAL_DIRS) {
+          const nIdx = KEY_TO_IDX.get(`${cell.q + dq},${cell.r + dr}`);
+          if (nIdx !== undefined) cell.neighbors.push(nIdx);
+        }
+      }
+
+      /* =========================================================
+         2. Point-Symmetric Reef Contour Maps
+         ========================================================= */
+      function buildElevationMap(mapId) {
+        return CELLS.map(cell => {
+          const { q, r, dist } = cell;
+          const s = -q - r;
+          if (mapId === "stepped") {
+            if (dist <= 1) return 0; // Basin core
+            if (dist === 2) return 1; // Shelf ring
+            return 2; // Crest rim
+          }
+          if (mapId === "lagoons") {
+            // Two symmetric Basin lagoons separated by a Shelf ridge
+            const dNorth = Math.max(Math.abs(q - 1), Math.abs(r + 1), Math.abs(s));
+            const dSouth = Math.max(Math.abs(q + 1), Math.abs(r - 1), Math.abs(s));
+            if (dNorth <= 1 || dSouth <= 1) return 0;
+            if (Math.abs(r - q) <= 1 && dist <= 2) return 1;
+            return dist === 3 && Math.abs(q * r) >= 2 ? 2 : 1;
+          }
+          // Default: "crescent" — point-symmetric reef with central channel + tidal pools
+          if (dist === 0) return 0;
+          if (dist === 1) {
+            return (q === 0 || r === 0) ? 0 : 1;
+          }
+          if (dist === 2) {
+            return (Math.abs(q - r) >= 3) ? 2 : 1;
+          }
+          // Outer rim: mostly Crest with two symmetric Basin inlets
+          if ((q === 2 && r === 1) || (q === -2 && r === -1)) return 0;
+          if (Math.abs(q) === 3 || Math.abs(r) === 3 || Math.abs(s) === 3) {
+            return ((q + r) === 0 || Math.abs(q - r) <= 1) ? 1 : 2;
+          }
+          return 2;
+        });
+      }
+
+      function getMapLabel(mapId) {
+        if (mapId === "lagoons") return "TWIN LAGOONS";
+        if (mapId === "stepped") return "STEPPED SHELF";
+        return "CRESCENT ATOLL";
+      }
+
+      /* =========================================================
+         3. Web Audio Synthesizer (Gesture-Gated Only)
+         ========================================================= */
+      const SoundEngine = {
+        ctx: null,
+        muted: false,
+
+        ensure() {
+          if (this.muted) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            this.ctx = new AudioCtx();
+          }
+          if (this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        },
+
+        playPlace(speciesId, isAI) {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const baseFreqs = { kelp: 330, barnacle: 262, seastar: 440, anemone: 392 };
+          const freq = (baseFreqs[speciesId] || 330) * (isAI ? 0.88 : 1);
+
+          // Woody marimba/shell tap
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq * 1.15, now);
+          osc.frequency.exponentialRampToValueAtTime(freq, now + 0.045);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.11, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.24);
+        },
+
+        playStrike() {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(580, now);
+          osc.frequency.exponentialRampToValueAtTime(210, now + 0.14);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.1, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.18);
+        },
+
+        playTideShift(waterLevel) {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const notes = waterLevel === 2
+            ? [293.66, 369.99, 440, 587.33]
+            : waterLevel === 1
+              ? [261.63, 329.63, 392]
+              : [329.63, 261.63, 220];
+
+          notes.forEach((f, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            const t = now + i * 0.09;
+            osc.frequency.setValueAtTime(f, t);
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.linearRampToValueAtTime(0.06, t + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.58);
+          });
+        },
+
+        playEnd(playerWon) {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const notes = playerWon
+            ? [261.63, 329.63, 392.0, 523.25, 659.25]
+            : [329.63, 293.66, 261.63, 220.0];
+
+          notes.forEach((f, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "triangle";
+            const t = now + i * 0.11;
+            osc.frequency.setValueAtTime(f, t);
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.linearRampToValueAtTime(0.08, t + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.45);
+          });
+        }
+      };
+
+      /* =========================================================
+         4. Pure Game Rules & State Engine
+         ========================================================= */
+      function getTideForRound(round) {
+        const clamped = Math.max(1, Math.min(MAX_ROUNDS, round));
+        const idx = Math.floor((clamped - 1) / 3);
+        return TIDE_PHASES[idx];
+      }
+
+      function cloneState(state) {
+        return {
+          mapId: state.mapId,
+          elevations: state.elevations, // immutable per match
+          board: state.board.map(unit => (unit ? { ...unit } : null)),
+          round: state.round,
+          turnSide: state.turnSide,
+          harvest: { ...state.harvest },
+          cooldowns: { ...state.cooldowns },
+          lastMoveIdx: state.lastMoveIdx,
+          gameOver: state.gameOver,
+          nextUnitId: state.nextUnitId
+        };
+      }
+
+      function recomputeShields(board) {
+        for (let i = 0; i < CELLS.length; i++) {
+          const unit = board[i];
+          if (!unit) continue;
+          if (unit.species === "barnacle") {
+            let allies = 0;
+            for (const nIdx of CELLS[i].neighbors) {
+              const neighbor = board[nIdx];
+              if (neighbor && neighbor.owner === unit.owner && neighbor.species === "barnacle") {
+                allies++;
+              }
+            }
+            unit.shield = Math.min(2, allies);
+          } else {
+            unit.shield = 0;
+          }
+        }
+      }
+
+      function canPlaceSpecies(state, side, speciesId, idx) {
+        if (state.gameOver) return { ok: false, reason: "Match is complete" };
+        if (state.board[idx] !== null) return { ok: false, reason: "Cell occupied" };
+        if (speciesId === "seastar" && state.cooldowns[side] > 0) {
+          return { ok: false, reason: "Sea Star resting (1-turn cooldown)" };
+        }
+        const tide = getTideForRound(state.round);
+        const elev = state.elevations[idx];
+        const flooded = elev <= tide.waterLevel;
+        if ((speciesId === "kelp" || speciesId === "anemone") && elev === 2 && !flooded) {
+          return { ok: false, reason: `${SPECIES[speciesId].name} needs Basin/Shelf or High Tide` };
+        }
+        return { ok: true, reason: "" };
+      }
+
+      function getValidMoves(state, side) {
+        const moves = [];
+        for (let i = 0; i < CELLS.length; i++) {
+          if (state.board[i] !== null) continue;
+          for (const sp of SPECIES_ORDER) {
+            if (canPlaceSpecies(state, side, sp, i).ok) {
+              moves.push({ idx: i, species: sp });
+            }
+          }
+        }
+        return moves;
+      }
+
+      function applyDamageToUnit(board, idx, amount, attackerSide, allowConvert) {
+        const target = board[idx];
+        if (!target) return { event: null };
+        let remaining = amount;
+
+        if (target.shield > 0) {
+          const absorbed = Math.min(target.shield, remaining);
+          target.shield -= absorbed;
+          remaining -= absorbed;
+        }
+        if (remaining > 0) {
+          target.vit -= remaining;
+        }
+
+        if (target.vit <= 0) {
+          if (allowConvert && (target.species === "kelp" || target.species === "barnacle")) {
+            target.owner = attackerSide;
+            target.vit = 1;
+            target.shield = 0;
+            return { event: "converted", species: target.species, idx };
+          }
+          const lostSpecies = target.species;
+          board[idx] = null;
+          return { event: "cleared", species: lostSpecies, idx };
+        }
+        return { event: "damaged", species: target.species, idx };
+      }
+
+      function pickSeaStarTarget(board, centerIdx, side) {
+        let bestIdx = -1;
+        let bestScore = -Infinity;
+        for (const nIdx of CELLS[centerIdx].neighbors) {
+          const enemy = board[nIdx];
+          if (!enemy || enemy.owner === side) continue;
+          const totalHP = enemy.vit + enemy.shield;
+          const convertible = enemy.species === "kelp" || enemy.species === "barnacle";
+          // Prioritize conversions first, then eliminations, then highest HP threat
+          let score = 0;
+          if (totalHP <= 2 && convertible) score = 100 + enemy.vit;
+          else if (totalHP <= 2) score = 70;
+          else score = 30 - totalHP + (enemy.species === "anemone" ? 8 : 0);
+
+          if (score > bestScore) {
+            bestScore = score;
+            bestIdx = nIdx;
+          }
+        }
+        return bestIdx;
+      }
+
+      function executeMove(state, side, move) {
+        const next = cloneState(state);
+        const opp = side === PLAYER ? AI : PLAYER;
+        const tide = getTideForRound(next.round);
+        const events = [];
+
+        if (move && move.idx !== undefined) {
+          const { idx, species } = move;
+          const sp = SPECIES[species];
+
+          // Cooldown update: decay previous turn's cooldown, apply new if Sea Star
+          if (next.cooldowns[side] > 0) next.cooldowns[side] -= 1;
+          if (species === "seastar") next.cooldowns[side] = sp.cooldown;
+
+          // Place unit
+          next.board[idx] = {
+            id: next.nextUnitId++,
+            owner: side,
+            species,
+            vit: sp.baseVit,
+            shield: 0
+          };
+          next.lastMoveIdx = idx;
+
+          // Check Anemone defensive sting from adjacent enemy Anemones
+          let stings = 0;
+          for (const nIdx of CELLS[idx].neighbors) {
+            const neighbor = next.board[nIdx];
+            if (neighbor && neighbor.owner === opp && neighbor.species === "anemone") {
+              stings++;
+            }
+          }
+          if (stings > 0 && next.board[idx]) {
+            next.board[idx].vit -= 1; // Cap immediate sting at -1 per placement for crisp predictability
+            events.push({ type: "sting", idx, stings });
+            if (next.board[idx].vit <= 0) {
+              next.board[idx] = null;
+              events.push({ type: "stung_out", idx });
+            }
+          }
+
+          // Recompute shields before Sea Star strike
+          recomputeShields(next.board);
+
+          // Sea Star immediate predator strike if it survived placement
+          if (species === "seastar" && next.board[idx]) {
+            const targetIdx = pickSeaStarTarget(next.board, idx, side);
+            if (targetIdx !== -1) {
+              const res = applyDamageToUnit(next.board, targetIdx, 2, side, true);
+              events.push({ type: "strike", from: idx, ...res });
+              recomputeShields(next.board);
+            }
+          }
+        } else {
+          // Pass turn decays cooldown
+          if (next.cooldowns[side] > 0) next.cooldowns[side] -= 1;
+          events.push({ type: "pass", side });
+        }
+
+        // High Tide specials: Kelp spore + Sea Star pulse (for active side)
+        if (tide.id === "high") {
+          // Oldest eligible Kelp sprouts 1 spore into an adjacent empty Basin
+          let sprouted = false;
+          for (let i = 0; i < CELLS.length && !sprouted; i++) {
+            const u = next.board[i];
+            if (!u || u.owner !== side || u.species !== "kelp") continue;
+            for (const nIdx of CELLS[i].neighbors) {
+              if (next.board[nIdx] === null && next.elevations[nIdx] === 0) {
+                next.board[nIdx] = {
+                  id: next.nextUnitId++,
+                  owner: side,
+                  species: "kelp",
+                  vit: 1,
+                  shield: 0
+                };
+                events.push({ type: "spore", from: i, to: nIdx });
+                sprouted = true;
+                break;
+              }
+            }
+          }
+
+          // Sea Stars pulse -1 to 1 adjacent enemy
+          for (let i = 0; i < CELLS.length; i++) {
+            const u = next.board[i];
+            if (!u || u.owner !== side || u.species !== "seastar") continue;
+            // Skip newly placed Sea Star on the same turn so it doesn't double-strike immediately
+            if (move && move.species === "seastar" && move.idx === i) continue;
+            const targetIdx = pickSeaStarTarget(next.board, i, side);
+            if (targetIdx !== -1) {
+              const res = applyDamageToUnit(next.board, targetIdx, 1, side, true);
+              events.push({ type: "pulse", from: i, ...res });
+            }
+          }
+          recomputeShields(next.board);
+        }
+
+        // Harvest tidal biomass for the active side's living organisms
+        let gained = 0;
+        for (let i = 0; i < CELLS.length; i++) {
+          const u = next.board[i];
+          if (!u || u.owner !== side) continue;
+          const elev = next.elevations[i];
+          const flooded = elev <= tide.waterLevel;
+          if (u.species === "kelp") {
+            gained += flooded ? 2 : 0;
+          } else if (u.species === "barnacle") {
+            gained += (elev === 2 && !flooded) ? 2 : 1;
+          } else if (u.species === "anemone") {
+            gained += (elev === 1 && flooded) ? 2 : (flooded ? 1 : 0);
+          } else if (u.species === "seastar") {
+            gained += 1;
+          }
+        }
+        next.harvest[side] += gained;
+        events.push({ type: "harvest", side, gained });
+
+        // Advance turn or round
+        const prevTide = tide;
+        if (side === PLAYER) {
+          next.turnSide = AI;
+        } else {
+          next.turnSide = PLAYER;
+          next.round += 1;
+        }
+
+        // Check end-of-match conditions
+        const boardFull = next.board.every(cell => cell !== null);
+        if (next.round > MAX_ROUNDS || boardFull) {
+          next.gameOver = true;
+          next.round = Math.min(next.round, MAX_ROUNDS);
+        } else {
+          const newTide = getTideForRound(next.round);
+          if (newTide.id !== prevTide.id) {
+            events.push({ type: "tide_shift", tide: newTide });
+          }
+        }
+
+        return { state: next, events };
+      }
+
+      function computeScores(state) {
+        const live = { [PLAYER]: 0, [AI]: 0 };
+        const counts = { [PLAYER]: 0, [AI]: 0 };
+        for (let i = 0; i < CELLS.length; i++) {
+          const u = state.board[i];
+          if (!u) continue;
+          live[u.owner] += u.vit + u.shield;
+          counts[u.owner] += 1;
+        }
+        return {
+          live,
+          counts,
+          harvest: state.harvest,
+          total: {
+            [PLAYER]: live[PLAYER] + state.harvest[PLAYER],
+            [AI]: live[AI] + state.harvest[AI]
+          }
+        };
+      }
+
+      /* =========================================================
+         5. AI Opponent (Novice, Tactician Heuristic, Master Alpha-Beta)
+         ========================================================= */
+      function evaluateStateForAI(state) {
+        const scores = computeScores(state);
+        let evalScore = (scores.total[AI] - scores.total[PLAYER]) * 3.2;
+
+        // Positional future value: flooded Kelp/Anemone, shielded Barnacles, central presence
+        const nextTide = getTideForRound(Math.min(MAX_ROUNDS, state.round));
+        for (let i = 0; i < CELLS.length; i++) {
+          const u = state.board[i];
+          if (!u) continue;
+          const sign = u.owner === AI ? 1 : -1;
+          const elev = state.elevations[i];
+          const flooded = elev <= nextTide.waterLevel;
+          let bonus = 0;
+          if (u.species === "kelp" && flooded) bonus += 2.2;
+          if (u.species === "anemone" && elev === 1) bonus += 1.8;
+          if (u.species === "barnacle") bonus += u.shield * 1.1 + (elev === 2 ? 1.2 : 0);
+          if (u.species === "seastar") bonus += 1.4;
+          if (CELLS[i].dist <= 1) bonus += 0.6;
+          evalScore += sign * bonus;
+        }
+        return evalScore;
+      }
+
+      function quickMoveHeuristic(state, side, move) {
+        const opp = side === PLAYER ? AI : PLAYER;
+        const elev = state.elevations[move.idx];
+        const tide = getTideForRound(state.round);
+        const flooded = elev <= tide.waterLevel;
+        let score = 0;
+
+        // Sting penalty check
+        let stung = false;
+        for (const nIdx of CELLS[move.idx].neighbors) {
+          const n = state.board[nIdx];
+          if (n && n.owner === opp && n.species === "anemone") stung = true;
+        }
+        if (stung) score -= 3.5;
+
+        if (move.species === "kelp") {
+          score += flooded ? 5.5 : 1.5;
+          if (elev === 0) score += 1.5;
+        } else if (move.species === "barnacle") {
+          let allyBarnacles = 0;
+          for (const nIdx of CELLS[move.idx].neighbors) {
+            const n = state.board[nIdx];
+            if (n && n.owner === side && n.species === "barnacle") allyBarnacles++;
+          }
+          score += 3 + allyBarnacles * 2.4 + (elev === 2 && !flooded ? 2.2 : 0);
+        } else if (move.species === "seastar") {
+          const targetIdx = pickSeaStarTarget(state.board, move.idx, side);
+          if (targetIdx !== -1) {
+            const target = state.board[targetIdx];
+            const hp = target.vit + target.shield;
+            score += 4.5 + (hp <= 2 ? 5.5 : 2.5);
+          } else {
+            score -= 2; // Don't waste Sea Star cooldown on empty neighborhood
+          }
+        } else if (move.species === "anemone") {
+          let emptyNeighbors = 0;
+          for (const nIdx of CELLS[move.idx].neighbors) {
+            if (state.board[nIdx] === null) emptyNeighbors++;
+          }
+          score += (elev === 1 ? 5.2 : 3.2) + emptyNeighbors * 0.55;
+        }
+
+        // Slight central preference
+        score += (3 - CELLS[move.idx].dist) * 0.35;
+        return score;
+      }
+
+      function chooseAIMove(state, difficulty) {
+        const moves = getValidMoves(state, AI);
+        if (moves.length === 0) return null;
+
+        // Sort candidate moves by quick heuristic
+        const scored = moves.map(m => ({ move: m, h: quickMoveHeuristic(state, AI, m) }));
+        scored.sort((a, b) => b.h - a.h);
+
+        if (difficulty === "novice") {
+          const pool = scored.slice(0, Math.min(8, scored.length));
+          return pool[Math.floor(Math.random() * pool.length)].move;
+        }
+
+        if (difficulty === "tactician") {
+          const topK = scored.slice(0, Math.min(18, scored.length));
+          let bestMove = topK[0].move;
+          let bestVal = -Infinity;
+          for (const item of topK) {
+            const { state: afterAI } = executeMove(state, AI, item.move);
+            const val = evaluateStateForAI(afterAI) + (Math.random() * 0.15);
+            if (val > bestVal) {
+              bestVal = val;
+              bestMove = item.move;
+            }
+          }
+          return bestMove;
+        }
+
+        // Abyssal Master: 2-ply Alpha-Beta over top tactical candidates
+        const aiCandidates = scored.slice(0, Math.min(12, scored.length)).map(s => s.move);
+        let bestMove = aiCandidates[0];
+        let alpha = -Infinity;
+        const beta = Infinity;
+
+        for (const aiMove of aiCandidates) {
+          const { state: afterAI } = executeMove(state, AI, aiMove);
+          if (afterAI.gameOver) {
+            const terminalVal = evaluateStateForAI(afterAI);
+            if (terminalVal > alpha) {
+              alpha = terminalVal;
+              bestMove = aiMove;
+            }
+            continue;
+          }
+
+          const playerMoves = getValidMoves(afterAI, PLAYER);
+          if (playerMoves.length === 0) {
+            const val = evaluateStateForAI(afterAI);
+            if (val > alpha) {
+              alpha = val;
+              bestMove = aiMove;
+            }
+            continue;
+          }
+
+          const pScored = playerMoves
+            .map(m => ({ move: m, h: quickMoveHeuristic(afterAI, PLAYER, m) }))
+            .sort((a, b) => b.h - a.h)
+            .slice(0, Math.min(10, playerMoves.length));
+
+          let minVal = Infinity;
+          for (const pItem of pScored) {
+            const { state: afterPlayer } = executeMove(afterAI, PLAYER, pItem.move);
+            const val = evaluateStateForAI(afterPlayer);
+            if (val < minVal) minVal = val;
+            if (minVal <= alpha) break; // Alpha-beta cutoff
+          }
+
+          if (minVal > alpha) {
+            alpha = minVal;
+            bestMove = aiMove;
+          }
+        }
+        return bestMove;
+      }
+
+      /* =========================================================
+         6. SVG Naturalist Artwork & DOM Rendering
+         ========================================================= */
+      const SVG_NS = "http://www.w3.org/2000/svg";
+
+      function svgEl(tag, attrs = {}) {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          el.setAttribute(k, String(v));
+        }
+        return el;
+      }
+
+      function hexPoints(cx, cy, r) {
+        const pts = [];
+        for (let i = 0; i < 6; i++) {
+          const angle = (Math.PI / 180) * (60 * i - 30);
+          const px = cx + r * Math.cos(angle);
+          const py = cy + r * Math.sin(angle);
+          pts.push(`${px.toFixed(2)},${py.toFixed(2)}`);
+        }
+        return pts.join(" ");
+      }
+
+      function buildSpeciesArtwork(speciesId, owner, scale = 1, ghost = false) {
+        const g = svgEl("g", {
+          transform: `scale(${scale})`,
+          opacity: ghost ? "0.62" : "1"
+        });
+
+        const stroke = owner === PLAYER ? "#103b3a" : "#8e2c18";
+        const fillMain = owner === PLAYER ? "#1e7c74" : "#e06346";
+        const fillLight = owner === PLAYER ? "#7cc7bc" : "#f5a693";
+
+        if (speciesId === "kelp") {
+          g.appendChild(svgEl("path", {
+            d: "M-5 13 Q0 10 5 13 M-3 13 C-7 5, 4 -3, -3 -13 C-1 -4, -9 3, -3 13 Z M2 13 C9 4, -2 -4, 5 -14 C7 -5, -1 3, 2 13 Z",
+            fill: fillMain,
+            stroke,
+            "stroke-width": "1.2",
+            "stroke-linejoin": "round"
+          }));
+          g.appendChild(svgEl("circle", { cx: "-3.5", cy: "2", r: "1.9", fill: fillLight, stroke, "stroke-width": "0.9" }));
+          g.appendChild(svgEl("circle", { cx: "4.5", cy: "-3", r: "1.8", fill: fillLight, stroke, "stroke-width": "0.9" }));
+        } else if (speciesId === "barnacle") {
+          // Clustered calcareous cones
+          const cones = [
+            "M-12 9 L-7 -3 L0 -3 L4 9 Z",
+            "M-2 10 L3 -6 L10 -6 L14 10 Z",
+            "M-7 11 L-3 1 L4 1 L8 11 Z"
+          ];
+          cones.forEach((d, idx) => {
+            g.appendChild(svgEl("path", {
+              d,
+              fill: idx === 2 ? fillLight : fillMain,
+              stroke,
+              "stroke-width": "1.15",
+              "stroke-linejoin": "round"
+            }));
+          });
+          g.appendChild(svgEl("ellipse", { cx: "-3.5", cy: "-3", rx: "3.2", ry: "1.2", fill: "#f4f8f6", stroke, "stroke-width": "1" }));
+          g.appendChild(svgEl("ellipse", { cx: "6.5", cy: "-6", rx: "3.2", ry: "1.2", fill: "#f4f8f6", stroke, "stroke-width": "1" }));
+          g.appendChild(svgEl("ellipse", { cx: "0.5", cy: "1", rx: "3.1", ry: "1.1", fill: "#f4f8f6", stroke, "stroke-width": "1" }));
+        } else if (speciesId === "seastar") {
+          // 5-arm organic star
+          g.appendChild(svgEl("path", {
+            d: "M0 -14 L3.6 -4.4 L13.5 -3.6 L5.6 2.8 L8.4 12.6 L0 6.8 L-8.4 12.6 L-5.6 2.8 L-13.5 -3.6 L-3.6 -4.4 Z",
+            fill: fillMain,
+            stroke,
+            "stroke-width": "1.25",
+            "stroke-linejoin": "round"
+          }));
+          g.appendChild(svgEl("circle", { cx: "0", cy: "0", r: "2.3", fill: fillLight, stroke, "stroke-width": "0.9" }));
+          for (const [dx, dy] of [[0, -7], [6.5, -1.8], [4, 6.2], [-4, 6.2], [-6.5, -1.8]]) {
+            g.appendChild(svgEl("circle", { cx: dx, cy: dy, r: "1", fill: "#f4f8f6" }));
+          }
+        } else if (speciesId === "anemone") {
+          // Pedestal + radiating tentacles
+          g.appendChild(svgEl("path", {
+            d: "M-6 12 Q0 14 6 12 L4 3 L-4 3 Z",
+            fill: fillMain,
+            stroke,
+            "stroke-width": "1.15"
+          }));
+          for (let a = -70; a <= 70; a += 28) {
+            const rad = (a * Math.PI) / 180;
+            const tx = Math.sin(rad) * 13;
+            const ty = 3 - Math.cos(rad) * 14;
+            g.appendChild(svgEl("path", {
+              d: `M${(tx * 0.2).toFixed(1)} 3 Q${(tx * 0.85).toFixed(1)} ${(ty * 0.4).toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)}`,
+              fill: "none",
+              stroke,
+              "stroke-width": "2.2",
+              "stroke-linecap": "round"
+            }));
+            g.appendChild(svgEl("circle", { cx: tx.toFixed(1), cy: ty.toFixed(1), r: "1.6", fill: fillLight, stroke, "stroke-width": "0.8" }));
+          }
+          g.appendChild(svgEl("ellipse", { cx: "0", cy: "3", rx: "5.2", ry: "2.2", fill: fillLight, stroke, "stroke-width": "1" }));
+        }
+        return g;
+      }
+
+      /* =========================================================
+         7. App Controller, Persistence & UI Bindings
+         ========================================================= */
+      const els = {
+        hexLayer: document.getElementById("hex-layer"),
+        previewLayer: document.getElementById("preview-layer"),
+        speciesGrid: document.getElementById("species-grid"),
+        scorePlayer: document.getElementById("score-player"),
+        scoreAi: document.getElementById("score-ai"),
+        subPlayer: document.getElementById("sub-player"),
+        subAi: document.getElementById("sub-ai"),
+        biomassFill: document.getElementById("biomass-fill"),
+        tidePhaseLabel: document.getElementById("tide-phase-label"),
+        turnLabel: document.getElementById("turn-label"),
+        tideNeedle: document.getElementById("tide-needle"),
+        svgMapLabel: document.getElementById("svg-map-label"),
+        svgWaterLabel: document.getElementById("svg-water-label"),
+        inspectorText: document.getElementById("inspector-text"),
+        turnStatusHint: document.getElementById("turn-status-hint"),
+        fieldLog: document.getElementById("field-log"),
+        tideToast: document.getElementById("tide-toast"),
+        difficultySelect: document.getElementById("difficulty-select"),
+        mapSelect: document.getElementById("map-select"),
+        undoBtn: document.getElementById("undo-btn"),
+        muteBtn: document.getElementById("mute-btn"),
+        passBtn: document.getElementById("pass-btn"),
+        restartBtn: document.getElementById("restart-btn"),
+        bannerRestartBtn: document.getElementById("banner-restart-btn"),
+        matchBanner: document.getElementById("match-banner"),
+        bannerTitle: document.getElementById("banner-title"),
+        bannerSub: document.getElementById("banner-sub"),
+        guideBtn: document.getElementById("guide-btn"),
+        closeGuideBtn: document.getElementById("close-guide-btn"),
+        guideModal: document.getElementById("guide-modal"),
+        statWins: document.getElementById("stat-wins"),
+        statLosses: document.getElementById("stat-losses"),
+        statDraws: document.getElementById("stat-draws"),
+        statMargin: document.getElementById("stat-margin"),
+        streakBadge: document.getElementById("streak-badge"),
+        aiNameLabel: document.getElementById("ai-name-label")
+      };
+
+      const app = {
+        state: null,
+        history: [],
+        logEntries: [],
+        selectedSpecies: "kelp",
+        hoveredIdx: null,
+        aiThinking: false,
+        aiTimer: null,
+        settings: {
+          difficulty: "tactician",
+          mapId: "crescent",
+          muted: false
+        },
+        stats: {
+          wins: 0,
+          losses: 0,
+          draws: 0,
+          bestMargin: null,
+          streak: 0
+        }
+      };
+
+      function loadPersistence() {
+        try {
+          const rawStats = localStorage.getItem(STORAGE_STATS);
+          if (rawStats) Object.assign(app.stats, JSON.parse(rawStats));
+          const rawSettings = localStorage.getItem(STORAGE_SETTINGS);
+          if (rawSettings) Object.assign(app.settings, JSON.parse(rawSettings));
+        } catch (_) {
+          // Storage unavailable — continue gracefully
+        }
+        SoundEngine.muted = Boolean(app.settings.muted);
+        els.difficultySelect.value = app.settings.difficulty;
+        els.mapSelect.value = app.settings.mapId;
+        updateMuteButton();
+        renderStats();
+      }
+
+      function saveStats() {
+        try {
+          localStorage.setItem(STORAGE_STATS, JSON.stringify(app.stats));
+        } catch (_) {}
+      }
+
+      function saveSettings() {
+        try {
+          localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(app.settings));
+        } catch (_) {}
+      }
+
+      function createInitialState(mapId) {
+        const elevations = buildElevationMap(mapId);
+        const board = Array(CELLS.length).fill(null);
+
+        // Find symmetric Basin & Shelf/Crest cells for pre-seeded Turn 1 life
+        const findPair = (preferElev, sideCheck) => {
+          for (const c of CELLS) {
+            if (c.dist === 0) continue;
+            if (elevations[c.idx] === preferElev && sideCheck(c)) {
+              const oppIdx = KEY_TO_IDX.get(`${-c.q},${-c.r}`);
+              if (oppIdx !== undefined && board[c.idx] === null && board[oppIdx] === null) {
+                return [c.idx, oppIdx];
+              }
+            }
+          }
+          return null;
+        };
+
+        const kelpPair = findPair(0, c => c.r < 0) || [KEY_TO_IDX.get("0,-1"), KEY_TO_IDX.get("0,1")];
+        const barnPair = findPair(1, c => c.r < 0 && c.q > 0) || findPair(2, c => c.r < 0) || [KEY_TO_IDX.get("1,-2"), KEY_TO_IDX.get("-1,2")];
+
+        board[kelpPair[0]] = { id: 1, owner: PLAYER, species: "kelp", vit: 2, shield: 0 };
+        board[barnPair[0]] = { id: 2, owner: PLAYER, species: "barnacle", vit: 2, shield: 0 };
+        board[kelpPair[1]] = { id: 3, owner: AI, species: "kelp", vit: 2, shield: 0 };
+        board[barnPair[1]] = { id: 4, owner: AI, species: "barnacle", vit: 2, shield: 0 };
+
+        return {
+          mapId,
+          elevations,
+          board,
+          round: 1,
+          turnSide: PLAYER,
+          harvest: { [PLAYER]: 0, [AI]: 0 },
+          cooldowns: { [PLAYER]: 0, [AI]: 0 },
+          lastMoveIdx: null,
+          gameOver: false,
+          nextUnitId: 5
+        };
+      }
+
+      function addLog(text, kind = "") {
+        app.logEntries.unshift({ text, kind });
+        if (app.logEntries.length > 24) app.logEntries.length = 24;
+        renderLog();
+      }
+
+      function showToast(text) {
+        els.tideToast.textContent = text;
+        els.tideToast.classList.remove("show");
+        void els.tideToast.offsetWidth; // Restart animation cleanly
+        els.tideToast.classList.add("show");
+      }
+
+      function startNewMatch() {
+        if (app.aiTimer) {
+          clearTimeout(app.aiTimer);
+          app.aiTimer = null;
+        }
+        app.aiThinking = false;
+        app.history = [];
+        app.logEntries = [];
+        app.hoveredIdx = null;
+        app.state = createInitialState(app.settings.mapId);
+        app.selectedSpecies = "kelp";
+
+        addLog("Tidal survey opened — 4 starter organisms anchored on the reef.", "tide");
+        els.matchBanner.classList.remove("visible");
+        renderAll();
+      }
+
+      function renderSpeciesPalette() {
+        els.speciesGrid.innerHTML = "";
+        const cd = app.state.cooldowns[PLAYER];
+
+        SPECIES_ORDER.forEach((spId, idx) => {
+          const sp = SPECIES[spId];
+          const isCooling = spId === "seastar" && cd > 0;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "species-card" + (app.selectedSpecies === spId ? " active" : "");
+          btn.setAttribute("role", "radio");
+          btn.setAttribute("aria-checked", String(app.selectedSpecies === spId));
+          btn.disabled = isCooling || app.state.gameOver;
+          btn.dataset.species = spId;
+
+          const iconBox = document.createElement("div");
+          iconBox.className = "species-icon-box";
+          const miniSvg = svgEl("svg", { viewBox: "-18 -18 36 36", width: "32", height: "32", "aria-hidden": "true" });
+          miniSvg.appendChild(buildSpeciesArtwork(spId, PLAYER, 1, false));
+          iconBox.appendChild(miniSvg);
+
+          const info = document.createElement("div");
+          info.className = "species-info";
+          info.innerHTML = `
+            <div class="species-name-row">
+              <span class="species-name">${idx + 1}. ${sp.name}</span>
+              <span class="species-latin">${sp.latin}</span>
+            </div>
+            <div class="species-desc">${sp.shortRule}</div>
+          `;
+
+          const stats = document.createElement("div");
+          stats.className = "species-stats";
+          stats.innerHTML = `<span class="vitality-pill">${sp.baseVit} ♥</span>` +
+            (isCooling ? `<span class="cooldown-pill">CD ${cd}t</span>` : "");
+
+          btn.appendChild(iconBox);
+          btn.appendChild(info);
+          btn.appendChild(stats);
+
+          btn.addEventListener("click", () => {
+            SoundEngine.ensure();
+            app.selectedSpecies = spId;
+            renderSpeciesPalette();
+            renderPreview();
+            updateInspector();
+          });
+
+          els.speciesGrid.appendChild(btn);
+        });
+      }
+
+      function renderBoard() {
+        const tide = getTideForRound(app.state.round);
+        els.hexLayer.innerHTML = "";
+
+        CELLS.forEach(cell => {
+          const elev = app.state.elevations[cell.idx];
+          const flooded = elev <= tide.waterLevel;
+          const unit = app.state.board[cell.idx];
+          const check = unit === null && !app.aiThinking && app.state.turnSide === PLAYER && !app.state.gameOver
+            ? canPlaceSpecies(app.state, PLAYER, app.selectedSpecies, cell.idx)
+            : { ok: false };
+
+          const g = svgEl("g", {
+            class: `hex-cell ${unit === null ? (check.ok ? "is-valid-hover" : "is-invalid-hover") : ""}`,
+            tabindex: "0",
+            role: "gridcell",
+            "data-idx": cell.idx,
+            "aria-label": buildCellAriaLabel(cell.idx)
+          });
+
+          const pts = hexPoints(cell.x, cell.y, HEX_R - 1.2);
+          const gradId = elev === 0 ? "url(#grad-basin)" : elev === 1 ? "url(#grad-shelf)" : "url(#grad-crest)";
+
+          // Base terrain polygon
+          g.appendChild(svgEl("polygon", {
+            class: "hex-poly",
+            points: pts,
+            fill: gradId,
+            stroke: "#103b3a",
+            "stroke-opacity": "0.22",
+            "stroke-width": "1"
+          }));
+
+          // Water overlay when flooded
+          if (flooded) {
+            g.appendChild(svgEl("polygon", {
+              class: "hex-water",
+              points: pts,
+              fill: "url(#grad-water)",
+              opacity: elev === 0 ? "0.95" : "0.75"
+            }));
+            g.appendChild(svgEl("polygon", {
+              class: "hex-water",
+              points: pts,
+              fill: "url(#wave-hatch)",
+              opacity: "0.75"
+            }));
+          }
+
+          // Subtle elevation indicator mark on empty cells
+          if (!unit) {
+            if (elev === 0) {
+              g.appendChild(svgEl("circle", { cx: cell.x, cy: cell.y, r: "2.1", fill: "#103b3a", opacity: "0.22" }));
+            } else if (elev === 2) {
+              g.appendChild(svgEl("path", {
+                d: `M${cell.x - 5} ${cell.y + 2} L${cell.x} ${cell.y - 3} L${cell.x + 5} ${cell.y + 2}`,
+                fill: "none",
+                stroke: "#8c6d32",
+                "stroke-opacity": "0.35",
+                "stroke-width": "1.2",
+                "stroke-linecap": "round"
+              }));
+            }
+          }
+
+          // Outline ring (for hover/focus)
+          g.appendChild(svgEl("polygon", {
+            class: "hex-outline",
+            points: hexPoints(cell.x, cell.y, HEX_R - 2.6),
+            fill: "none",
+            stroke: "transparent",
+            "stroke-width": "1.5"
+          }));
+
+          // Organism rendering
+          if (unit) {
+            const isPlayer = unit.owner === PLAYER;
+            // Ownership halo ring (solid double for player, dashed coral for AI)
+            g.appendChild(svgEl("circle", {
+              cx: cell.x,
+              cy: cell.y,
+              r: HEX_R * 0.68,
+              fill: isPlayer ? "rgba(205, 229, 223, 0.52)" : "rgba(248, 220, 212, 0.56)",
+              stroke: isPlayer ? "#103b3a" : "#b54128",
+              "stroke-width": isPlayer ? "1.6" : "1.7",
+              "stroke-dasharray": isPlayer ? "none" : "4 2.5"
+            }));
+
+            if (app.state.lastMoveIdx === cell.idx) {
+              g.appendChild(svgEl("circle", {
+                class: "last-move-ring",
+                cx: cell.x,
+                cy: cell.y,
+                r: HEX_R * 0.78,
+                fill: "none",
+                stroke: "#c9932c",
+                "stroke-width": "1.8"
+              }));
+            }
+
+            const art = buildSpeciesArtwork(unit.species, unit.owner, 1, false);
+            art.setAttribute("transform", `translate(${cell.x}, ${cell.y - 2})`);
+            g.appendChild(art);
+
+            // Vitality & Shield badge
+            const badgeX = cell.x + 12;
+            const badgeY = cell.y + 15;
+            const label = unit.shield > 0 ? `${unit.vit}+${unit.shield}` : `${unit.vit}`;
+            const pillW = unit.shield > 0 ? 25 : 15;
+
+            g.appendChild(svgEl("rect", {
+              x: badgeX - pillW / 2,
+              y: badgeY - 7,
+              width: pillW,
+              height: 14,
+              rx: 7,
+              fill: isPlayer ? "#103b3a" : "#b54128",
+              stroke: "#f4f8f6",
+              "stroke-width": "1"
+            }));
+
+            const txt = svgEl("text", {
+              x: badgeX,
+              y: badgeY + 3.3,
+              "text-anchor": "middle",
+              "font-family": "ui-monospace, monospace",
+              "font-size": "9",
+              "font-weight": "700",
+              fill: "#f4f8f6"
+            });
+            txt.textContent = label;
+            g.appendChild(txt);
+          }
+
+          // Pointer & keyboard interactions
+          g.addEventListener("pointerenter", () => {
+            app.hoveredIdx = cell.idx;
+            renderPreview();
+            updateInspector();
+          });
+          g.addEventListener("pointerleave", () => {
+            if (app.hoveredIdx === cell.idx) {
+              app.hoveredIdx = null;
+              renderPreview();
+              updateInspector();
+            }
+          });
+          g.addEventListener("focus", () => {
+            app.hoveredIdx = cell.idx;
+            renderPreview();
+            updateInspector();
+          });
+          g.addEventListener("click", () => handleCellActivate(cell.idx));
+          g.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              handleCellActivate(cell.idx);
+            }
+          });
+
+          els.hexLayer.appendChild(g);
+        });
+
+        renderPreview();
+      }
+
+      function renderPreview() {
+        els.previewLayer.innerHTML = "";
+        if (app.hoveredIdx === null || app.state.gameOver || app.aiThinking || app.state.turnSide !== PLAYER) {
+          return;
+        }
+        const idx = app.hoveredIdx;
+        const cell = CELLS[idx];
+        const check = canPlaceSpecies(app.state, PLAYER, app.selectedSpecies, idx);
+        if (!check.ok) return;
+
+        const art = buildSpeciesArtwork(app.selectedSpecies, PLAYER, 0.95, true);
+        art.setAttribute("transform", `translate(${cell.x}, ${cell.y - 2})`);
+        els.previewLayer.appendChild(art);
+      }
+
+      function buildCellAriaLabel(idx) {
+        const cell = CELLS[idx];
+        const elev = ELEV_NAMES[app.state.elevations[idx]];
+        const tide = getTideForRound(app.state.round);
+        const flooded = app.state.elevations[idx] <= tide.waterLevel ? "Flooded" : "Exposed";
+        const u = app.state.board[idx];
+        if (!u) return `Hex ${cell.q},${cell.r}, ${elev}, ${flooded}, empty`;
+        const owner = u.owner === PLAYER ? "Your" : "Crimson";
+        return `Hex ${cell.q},${cell.r}, ${elev}, ${flooded}, ${owner} ${SPECIES[u.species].name}, vitality ${u.vit}${u.shield ? ` plus ${u.shield} shield` : ""}`;
+      }
+
+      function updateInspector() {
+        const idx = app.hoveredIdx;
+        if (idx === null) {
+          const sp = SPECIES[app.selectedSpecies];
+          els.inspectorText.innerHTML = `<span>Selected: <strong>${sp.name}</strong> — ${sp.shortRule}. Hover or focus a hex to preview tactics.</span>`;
+          return;
+        }
+
+        const elev = app.state.elevations[idx];
+        const tide = getTideForRound(app.state.round);
+        const flooded = elev <= tide.waterLevel;
+        const elevBadge = `<span class="badge">${ELEV_NAMES[elev]} · ${flooded ? "Flooded" : "Exposed"}</span>`;
+        const u = app.state.board[idx];
+
+        if (u) {
+          const who = u.owner === PLAYER ? "Your" : "Crimson";
+          const hp = `${u.vit}♥${u.shield ? ` + ${u.shield}🛡` : ""}`;
+          els.inspectorText.innerHTML = `${elevBadge} <span><strong>${who} ${SPECIES[u.species].name}</strong> (${hp})</span>`;
+          return;
+        }
+
+        const check = canPlaceSpecies(app.state, PLAYER, app.selectedSpecies, idx);
+        if (!check.ok) {
+          els.inspectorText.innerHTML = `${elevBadge} <span class="badge warn">${check.reason}</span>`;
+          return;
+        }
+
+        // Compute tactical preview badges
+        const notes = [];
+        let stung = false;
+        for (const nIdx of CELLS[idx].neighbors) {
+          const n = app.state.board[nIdx];
+          if (n && n.owner === AI && n.species === "anemone") stung = true;
+        }
+        if (stung) notes.push(`<span class="badge warn">⚠ Anemone Sting −1♥</span>`);
+
+        if (app.selectedSpecies === "kelp") {
+          notes.push(flooded ? `<span class="badge good">+2 Biomass/turn</span>` : `<span class="badge">Waits for Rising/High Tide</span>`);
+        } else if (app.selectedSpecies === "barnacle") {
+          let allies = 0;
+          for (const nIdx of CELLS[idx].neighbors) {
+            const n = app.state.board[nIdx];
+            if (n && n.owner === PLAYER && n.species === "barnacle") allies++;
+          }
+          if (allies > 0) notes.push(`<span class="badge good">+${Math.min(2, allies)} Shield</span>`);
+          if (elev === 2 && !flooded) notes.push(`<span class="badge good">+2 Crest Biomass/turn</span>`);
+        } else if (app.selectedSpecies === "seastar") {
+          const targetIdx = pickSeaStarTarget(app.state.board, idx, PLAYER);
+          if (targetIdx !== -1) {
+            const target = app.state.board[targetIdx];
+            const willConvert = (target.vit + target.shield <= 2) && (target.species === "kelp" || target.species === "barnacle");
+            notes.push(`<span class="badge gold">${willConvert ? `Converts ${SPECIES[target.species].name}!` : `Strikes ${SPECIES[target.species].name} −2`}</span>`);
+          } else {
+            notes.push(`<span class="badge">No adjacent prey</span>`);
+          }
+        } else if (app.selectedSpecies === "anemone") {
+          notes.push(elev === 1 && flooded ? `<span class="badge good">+2 Shelf Biomass/turn</span>` : `<span class="badge good">Stings adjacent new foes</span>`);
+        }
+
+        els.inspectorText.innerHTML = `${elevBadge} ${notes.join(" ")}`;
+      }
+
+      function renderHUD() {
+        const scores = computeScores(app.state);
+        const pTotal = scores.total[PLAYER];
+        const aTotal = scores.total[AI];
+        const sum = pTotal + aTotal;
+        const pct = sum > 0 ? Math.round((pTotal / sum) * 100) : 50;
+
+        els.scorePlayer.textContent = pTotal;
+        els.scoreAi.textContent = aTotal;
+        els.subPlayer.textContent = `${scores.live[PLAYER]} live + ${scores.harvest[PLAYER]} tide`;
+        els.subAi.textContent = `${scores.live[AI]} live + ${scores.harvest[AI]} tide`;
+        els.biomassFill.style.width = `${pct}%`;
+
+        const tide = getTideForRound(app.state.round);
+        els.tidePhaseLabel.textContent = tide.name;
+        els.turnLabel.textContent = app.state.gameOver
+          ? "Final Tally"
+          : `Turn ${app.state.round} / ${MAX_ROUNDS}`;
+        els.svgMapLabel.textContent = getMapLabel(app.state.mapId);
+        els.svgWaterLabel.textContent = tide.waterLabel;
+
+        // Rotate tide dial needle
+        const rad = (tide.angle * Math.PI) / 180;
+        els.tideNeedle.setAttribute("x2", (20 + Math.cos(rad) * 11).toFixed(1));
+        els.tideNeedle.setAttribute("y2", (20 + Math.sin(rad) * 11).toFixed(1));
+
+        // Update turn & button state
+        const validMoves = getValidMoves(app.state, PLAYER);
+        const mustPass = !app.state.gameOver && !app.aiThinking && app.state.turnSide === PLAYER && validMoves.length === 0;
+        els.passBtn.style.display = mustPass ? "inline-flex" : "none";
+        els.undoBtn.disabled = app.history.length === 0 || app.aiThinking;
+
+        if (app.state.gameOver) {
+          els.turnStatusHint.textContent = "Survey Closed";
+        } else if (app.aiThinking) {
+          els.turnStatusHint.textContent = "Crimson Reef acting…";
+        } else {
+          els.turnStatusHint.textContent = mustPass ? "No valid hexes (Pass)" : "Your Move";
+        }
+
+        const diffLabel = { novice: "Novice AI", tactician: "Tactician AI", master: "Abyssal AI" }[app.settings.difficulty];
+        els.aiNameLabel.textContent = diffLabel;
+      }
+
+      function renderLog() {
+        els.fieldLog.innerHTML = "";
+        app.logEntries.slice(0, 8).forEach(entry => {
+          const li = document.createElement("li");
+          li.className = `log-item ${entry.kind}`;
+          li.textContent = entry.text;
+          els.fieldLog.appendChild(li);
+        });
+      }
+
+      function renderStats() {
+        els.statWins.textContent = app.stats.wins;
+        els.statLosses.textContent = app.stats.losses;
+        els.statDraws.textContent = app.stats.draws;
+        els.statMargin.textContent = app.stats.bestMargin !== null ? `+${app.stats.bestMargin}` : "—";
+        els.streakBadge.textContent = `Streak: ${app.stats.streak}`;
+      }
+
+      function updateMuteButton() {
+        els.muteBtn.setAttribute("aria-pressed", String(SoundEngine.muted));
+        els.muteBtn.textContent = SoundEngine.muted ? "🔇 Muted" : "🔊 Audio On";
+      }
+
+      function renderAll() {
+        renderHUD();
+        renderSpeciesPalette();
+        renderBoard();
+        updateInspector();
+      }
+
+      /* =========================================================
+         8. Turn Execution & Match Completion
+         ========================================================= */
+      function describeTurnEvents(side, move, events) {
+        const who = side === PLAYER ? "You" : "Crimson Reef";
+        const kind = side === PLAYER ? "player" : "ai";
+        if (move) {
+          const cell = CELLS[move.idx];
+          const elev = ELEV_NAMES[app.state.elevations[move.idx]];
+          let msg = `${who} anchored ${SPECIES[move.species].name} on ${elev} (${cell.q},${cell.r}).`;
+          const sting = events.find(e => e.type === "sting");
+          if (sting) msg += " Stung −1♥ by Anemone!";
+          const strike = events.find(e => e.type === "strike");
+          if (strike) {
+            if (strike.event === "converted") msg += ` Converted enemy ${SPECIES[strike.species].name}!`;
+            else if (strike.event === "cleared") msg += ` Cleared enemy ${SPECIES[strike.species].name}!`;
+            else msg += ` Struck ${SPECIES[strike.species].name} −2.`;
+          }
+          addLog(msg, kind);
+        } else {
+          addLog(`${who} passed turn (no valid cells).`, kind);
+        }
+
+        const spore = events.find(e => e.type === "spore");
+        if (spore) {
+          addLog(`High Tide: ${who === "You" ? "Your" : "Crimson"} Kelp sprouted a spore into Basin!`, kind);
+        }
+
+        const tideShift = events.find(e => e.type === "tide_shift");
+        if (tideShift) {
+          const t = tideShift.tide;
+          const desc = t.id === "high"
+            ? `${t.name}! Full reef flooded — Kelp spores & Sea Stars pulse.`
+            : `${t.name} — ${t.waterLabel}.`;
+          addLog(desc, "tide");
+          showToast(desc);
+          SoundEngine.playTideShift(t.waterLevel);
+        }
+      }
+
+      function finishMatch() {
+        const scores = computeScores(app.state);
+        const p = scores.total[PLAYER];
+        const a = scores.total[AI];
+        const margin = p - a;
+
+        if (margin > 0) {
+          app.stats.wins += 1;
+          app.stats.streak += 1;
+          if (app.stats.bestMargin === null || margin > app.stats.bestMargin) {
+            app.stats.bestMargin = margin;
+          }
+          els.bannerTitle.textContent = "Kelp-Teal Reef Prevails!";
+          els.bannerSub.textContent = `Final Biomass: ${p} vs ${a} (+${margin} margin)`;
+          addLog(`Match won! Final biomass ${p} to ${a}.`, "tide");
+          SoundEngine.playEnd(true);
+        } else if (margin < 0) {
+          app.stats.losses += 1;
+          app.stats.streak = 0;
+          els.bannerTitle.textContent = "Crimson Reef Claims the Pool";
+          els.bannerSub.textContent = `Final Biomass: ${p} vs ${a} (${margin})`;
+          addLog(`Crimson Reef won ${a} to ${p}.`, "tide");
+          SoundEngine.playEnd(false);
+        } else {
+          app.stats.draws += 1;
+          els.bannerTitle.textContent = "Tidal Equilibrium (Draw)";
+          els.bannerSub.textContent = `Final Biomass tied at ${p} – ${a}`;
+          addLog(`Match ended in a ${p}–${a} draw.`, "tide");
+          SoundEngine.playEnd(true);
+        }
+
+        saveStats();
+        renderStats();
+        els.matchBanner.classList.add("visible");
+      }
+
+      function handleCellActivate(idx) {
+        SoundEngine.ensure();
+        if (app.aiThinking || app.state.gameOver || app.state.turnSide !== PLAYER) return;
+        const check = canPlaceSpecies(app.state, PLAYER, app.selectedSpecies, idx);
+        if (!check.ok) {
+          showToast(check.reason);
+          return;
+        }
+        submitPlayerMove({ idx, species: app.selectedSpecies });
+      }
+
+      function submitPlayerMove(move) {
+        // Save undo snapshot before player acts
+        app.history.push({
+          state: cloneState(app.state),
+          logEntries: app.logEntries.slice()
+        });
+
+        const { state: afterPlayer, events } = executeMove(app.state, PLAYER, move);
+        app.state = afterPlayer;
+
+        if (move) SoundEngine.playPlace(move.species, false);
+        if (events.some(e => e.type === "strike" || e.type === "sting")) {
+          setTimeout(() => SoundEngine.playStrike(), 75);
+        }
+        describeTurnEvents(PLAYER, move, events);
+
+        // Auto-switch away from Sea Star if it just went on cooldown
+        if (app.state.cooldowns[PLAYER] > 0 && app.selectedSpecies === "seastar") {
+          app.selectedSpecies = "kelp";
+        }
+
+        if (app.state.gameOver) {
+          renderAll();
+          finishMatch();
+          return;
+        }
+
+        app.aiThinking = true;
+        renderAll();
+
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const delay = reducedMotion ? 10 : 340;
+        app.aiTimer = setTimeout(() => {
+          app.aiTimer = null;
+          const aiMove = chooseAIMove(app.state, app.settings.difficulty);
+          const { state: afterAI, events: aiEvents } = executeMove(app.state, AI, aiMove);
+          app.state = afterAI;
+          app.aiThinking = false;
+
+          if (aiMove) SoundEngine.playPlace(aiMove.species, true);
+          if (aiEvents.some(e => e.type === "strike" || e.type === "sting")) {
+            setTimeout(() => SoundEngine.playStrike(), 75);
+          }
+          describeTurnEvents(AI, aiMove, aiEvents);
+
+          renderAll();
+          if (app.state.gameOver) {
+            finishMatch();
+          }
+        }, delay);
+      }
+
+      /* =========================================================
+         9. Event Listeners & Keyboard Shortcuts
+         ========================================================= */
+      els.undoBtn.addEventListener("click", () => {
+        SoundEngine.ensure();
+        if (app.history.length === 0 || app.aiThinking) return;
+        const snap = app.history.pop();
+        app.state = snap.state;
+        app.logEntries = snap.logEntries;
+        els.matchBanner.classList.remove("visible");
+        renderLog();
+        renderAll();
+      });
+
+      els.passBtn.addEventListener("click", () => {
+        SoundEngine.ensure();
+        if (app.aiThinking || app.state.gameOver || app.state.turnSide !== PLAYER) return;
+        submitPlayerMove(null);
+      });
+
+      els.restartBtn.addEventListener("click", () => {
+        SoundEngine.ensure();
+        startNewMatch();
+      });
+
+      els.bannerRestartBtn.addEventListener("click", () => {
+        SoundEngine.ensure();
+        startNewMatch();
+      });
+
+      els.muteBtn.addEventListener("click", () => {
+        SoundEngine.muted = !SoundEngine.muted;
+        app.settings.muted = SoundEngine.muted;
+        saveSettings();
+        updateMuteButton();
+        if (!SoundEngine.muted) SoundEngine.ensure();
+      });
+
+      els.difficultySelect.addEventListener("change", (e) => {
+        SoundEngine.ensure();
+        app.settings.difficulty = e.target.value;
+        saveSettings();
+        renderHUD();
+      });
+
+      els.mapSelect.addEventListener("change", (e) => {
+        SoundEngine.ensure();
+        app.settings.mapId = e.target.value;
+        saveSettings();
+        startNewMatch();
+      });
+
+      els.guideBtn.addEventListener("click", () => {
+        SoundEngine.ensure();
+        els.guideModal.classList.add("open");
+        els.closeGuideBtn.focus();
+      });
+
+      els.closeGuideBtn.addEventListener("click", () => {
+        els.guideModal.classList.remove("open");
+        els.guideBtn.focus();
+      });
+
+      els.guideModal.addEventListener("click", (e) => {
+        if (e.target === els.guideModal) {
+          els.guideModal.classList.remove("open");
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && els.guideModal.classList.contains("open")) {
+          els.guideModal.classList.remove("open");
+          els.guideBtn.focus();
+          return;
+        }
+        if (els.guideModal.classList.contains("open")) return;
+        if (e.target && (e.target.tagName === "SELECT" || e.target.tagName === "INPUT")) return;
+
+        const keyMap = { "1": "kelp", "2": "barnacle", "3": "seastar", "4": "anemone" };
+        if (keyMap[e.key]) {
+          const sp = keyMap[e.key];
+          if (!(sp === "seastar" && app.state.cooldowns[PLAYER] > 0)) {
+            SoundEngine.ensure();
+            app.selectedSpecies = sp;
+            renderSpeciesPalette();
+            renderPreview();
+            updateInspector();
+          }
+        }
+      });
+
+      // Boot directly into Turn 1 of an active, pre-seeded match
+      loadPersistence();
+      startNewMatch();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23181715'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23d4a84f'/%3E%3C/svg%3E">
+<title>Transient Slicer · Local DSP Drum Sampler</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <!-- Top Showcase Bar -->
+    <header class="topbar" aria-label="Site navigation">
+      <div class="topbar-left">
+        <a class="topbar-link" href="https://mehditalebi.dev/">← mehditalebi.dev</a>
+        <span class="topbar-sep" aria-hidden="true">/</span>
+        <span class="topbar-title">Transient Slicer</span>
+      </div>
+      <div class="topbar-right">
+        <span class="local-pill" title="All DSP and audio decoding run 100% locally in your browser">
+          <span class="led-dot led-cyan" aria-hidden="true"></span>
+          100% LOCAL · NEVER UPLOADED
+        </span>
+        <a class="topbar-link topbar-all" href="../">All 10</a>
+      </div>
+    </header>
+
+    <!-- Main Hardware Chassis -->
+    <main class="sampler-chassis" id="sampler-chassis">
+      <!-- Hardware Screws & Silkscreen Header -->
+      <div class="chassis-header">
+        <div class="screw" aria-hidden="true"></div>
+        <div class="brand-strip">
+          <div class="brand-mark">
+            <span class="brand-code">G4H-TS16</span>
+            <span class="brand-name">TRANSIENT SLICER</span>
+            <span class="brand-sub">SPECTRAL FLUX SAMPLER · 16-PAD DSP ENGINE</span>
+          </div>
+          <div class="pack-toolbar" role="toolbar" aria-label="Sample pack and file loader">
+            <div class="pack-pills" role="group" aria-label="Built-in sample packs">
+              <button type="button" class="hw-btn pack-btn is-active" data-pack="funk">FUNK BREAK</button>
+              <button type="button" class="hw-btn pack-btn" data-pack="kalimba">KALIMBA ARP</button>
+              <button type="button" class="hw-btn pack-btn" data-pack="modular">MODULAR PERC</button>
+            </div>
+            <label class="hw-btn hw-btn-accent file-load-btn" tabindex="0">
+              <input type="file" id="file-input" accept="audio/*,.wav,.mp3,.ogg,.webm,.flac,.m4a" hidden />
+              LOAD AUDIO
+            </label>
+          </div>
+        </div>
+        <div class="screw" aria-hidden="true"></div>
+      </div>
+
+      <!-- Recessed OLED Waveform Screen -->
+      <section class="oled-bezel" aria-label="Waveform and transient slice display">
+        <div class="oled-statusbar">
+          <div class="oled-status-left">
+            <span class="oled-badge" id="source-name">FUNK BREAK · 115 BPM</span>
+            <span class="oled-meta" id="buffer-meta">44.1 kHz · 8.35s · 16 SLICES</span>
+          </div>
+          <div class="oled-status-right">
+            <button type="button" class="oled-mini-btn" id="btn-audition-all" title="Play entire sample buffer">LOOP ALL</button>
+            <button type="button" class="oled-mini-btn" id="btn-add-slice" title="Split active slice at midpoint">+ SPLIT</button>
+            <button type="button" class="oled-mini-btn" id="btn-del-slice" title="Merge active slice with next">MERGE</button>
+            <label class="oled-zoom-wrap" title="Waveform horizontal zoom">
+              <span>ZOOM</span>
+              <input type="range" id="zoom-slider" min="1" max="12" step="0.25" value="1" />
+            </label>
+          </div>
+        </div>
+
+        <div class="oled-canvas-wrap" id="drop-zone">
+          <canvas id="waveform-canvas" aria-label="Interactive audio waveform with draggable slice markers"></canvas>
+          <div class="drop-overlay" id="drop-overlay" aria-hidden="true">
+            <div class="drop-box">
+              <strong>DROP AUDIO FILE TO SLICE</strong>
+              <span>WAV · MP3 · OGG · WEBM — 100% LOCAL · NEVER UPLOADED</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Zoom Pan Scrub Bar + DSP Strip -->
+        <div class="oled-controls-strip">
+          <div class="dsp-group">
+            <label class="ctrl-inline" for="sensitivity-slider">
+              <span class="ctrl-label">SENSITIVITY</span>
+              <input type="range" id="sensitivity-slider" min="5" max="98" step="1" value="58" />
+              <span class="mono-val" id="sensitivity-val">58%</span>
+            </label>
+
+            <button type="button" class="hw-toggle is-on" id="btn-zero-cross" aria-pressed="true" title="Snap slice boundaries to nearest zero-crossing to prevent clicks">
+              <span class="led-dot led-amber" aria-hidden="true"></span>
+              ZERO-X SNAP
+            </button>
+
+            <button type="button" class="hw-toggle is-on" id="btn-flux-overlay" aria-pressed="true" title="Show spectral flux transient novelty curve on OLED">
+              <span class="led-dot led-cyan" aria-hidden="true"></span>
+              FLUX VIEW
+            </button>
+
+            <button type="button" class="hw-btn" id="btn-reslice" title="Re-run spectral flux onset detector">
+              AUTO SLICE
+            </button>
+          </div>
+
+          <div class="pan-group">
+            <label class="ctrl-inline" for="pan-slider">
+              <span class="ctrl-label">PAN</span>
+              <input type="range" id="pan-slider" min="0" max="1" step="0.002" value="0" disabled />
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Middle Hardware Bay: 4x4 Pad Bank + Per-Slice Inspector -->
+      <section class="hardware-bay">
+        <!-- 4x4 Tactile Pad Grid -->
+        <div class="pad-bank-panel" aria-label="16-pad sampler matrix">
+          <div class="panel-title-row">
+            <span class="panel-label">16-PAD MATRIX <span class="panel-hint">KEYS 1–4 / Q–R / A–F / Z–V</span></span>
+            <button type="button" class="hw-toggle" id="btn-choke" aria-pressed="false" title="Mono choke mode cuts previous pad when triggering next">
+              <span class="led-dot" aria-hidden="true"></span>
+              MONO CHOKE
+            </button>
+          </div>
+          <div class="pad-grid" id="pad-grid" role="group" aria-label="Sampler pads S01 to S16">
+            <!-- Populated by app.js -->
+          </div>
+        </div>
+
+        <!-- Per-Slice Inspector & Export -->
+        <aside class="inspector-panel" aria-label="Selected slice parameters">
+          <div class="panel-title-row">
+            <div class="inspector-id-group">
+              <span class="slice-pill" id="insp-slice-id">S01</span>
+              <span class="panel-label">SLICE INSPECTOR</span>
+            </div>
+            <button type="button" class="hw-btn hw-btn-coral" id="btn-audition-slice">PLAY SLICE</button>
+          </div>
+
+          <div class="inspector-readout">
+            <div class="readout-cell">
+              <span class="readout-lbl">START</span>
+              <span class="mono-val" id="insp-start">0.0 ms</span>
+            </div>
+            <div class="readout-cell">
+              <span class="readout-lbl">END</span>
+              <span class="mono-val" id="insp-end">250.0 ms</span>
+            </div>
+            <div class="readout-cell">
+              <span class="readout-lbl">LENGTH</span>
+              <span class="mono-val" id="insp-len">250.0 ms</span>
+            </div>
+          </div>
+
+          <div class="inspector-controls">
+            <div class="slider-row">
+              <label for="ctrl-pitch">PITCH</label>
+              <input type="range" id="ctrl-pitch" min="-12" max="12" step="0.5" value="0" />
+              <span class="mono-val" id="val-pitch">0.0 st</span>
+            </div>
+
+            <div class="slider-row">
+              <label for="ctrl-decay">DECAY</label>
+              <input type="range" id="ctrl-decay" min="0.1" max="1" step="0.01" value="1" />
+              <span class="mono-val" id="val-decay">100%</span>
+            </div>
+
+            <div class="slider-row">
+              <label for="ctrl-trim-start">TRIM IN</label>
+              <input type="range" id="ctrl-trim-start" min="0" max="0.85" step="0.005" value="0" />
+              <span class="mono-val" id="val-trim-start">0%</span>
+            </div>
+
+            <div class="slider-row">
+              <label for="ctrl-trim-end">TRIM OUT</label>
+              <input type="range" id="ctrl-trim-end" min="0.15" max="1" step="0.005" value="1" />
+              <span class="mono-val" id="val-trim-end">100%</span>
+            </div>
+
+            <div class="slider-row">
+              <label for="ctrl-gain">GAIN</label>
+              <input type="range" id="ctrl-gain" min="0.1" max="1.5" step="0.02" value="1" />
+              <span class="mono-val" id="val-gain">100%</span>
+            </div>
+          </div>
+
+          <div class="inspector-actions">
+            <button type="button" class="hw-toggle" id="btn-reverse" aria-pressed="false">
+              <span class="led-dot" aria-hidden="true"></span>
+              REVERSE
+            </button>
+            <button type="button" class="hw-btn" id="btn-reset-slice">RESET PAD</button>
+          </div>
+
+          <div class="export-row">
+            <button type="button" class="hw-btn hw-btn-export" id="btn-export-slice">EXPORT SLICE .WAV</button>
+            <button type="button" class="hw-btn hw-btn-export" id="btn-export-kit">EXPORT KIT .WAV</button>
+          </div>
+        </aside>
+      </section>
+
+      <!-- 16-Step Hardware Pattern Sequencer -->
+      <section class="sequencer-panel" aria-label="16-step pattern sequencer">
+        <div class="seq-header">
+          <div class="seq-transport">
+            <button type="button" class="hw-btn hw-btn-play" id="btn-seq-play" aria-pressed="false">
+              <span class="led-dot" id="seq-play-led" aria-hidden="true"></span>
+              <span id="seq-play-label">PLAY</span>
+            </button>
+            <span class="seq-hint">EDITING TRACK: <strong id="seq-active-slice">S01</strong> <span class="hide-sm">· CLICK STEPS TO TOGGLE</span></span>
+          </div>
+
+          <div class="seq-params">
+            <label class="ctrl-inline" for="ctrl-bpm">
+              <span class="ctrl-label">BPM</span>
+              <input type="range" id="ctrl-bpm" min="60" max="180" step="1" value="115" />
+              <span class="mono-val" id="val-bpm">115</span>
+            </label>
+
+            <details class="advanced-popover">
+              <summary class="hw-btn">GROOVE ▾</summary>
+              <div class="popover-card">
+                <div class="slider-row">
+                  <label for="ctrl-swing">SWING</label>
+                  <input type="range" id="ctrl-swing" min="0" max="0.65" step="0.01" value="0.08" />
+                  <span class="mono-val" id="val-swing">8%</span>
+                </div>
+                <div class="popover-actions">
+                  <button type="button" class="hw-btn" id="btn-seq-clear-track">CLEAR PAD</button>
+                  <button type="button" class="hw-btn" id="btn-seq-clear-all">CLEAR ALL</button>
+                  <button type="button" class="hw-btn" id="btn-seq-seed">RE-SEED GROOVE</button>
+                  <button type="button" class="hw-btn" id="btn-factory-reset">FACTORY RESET</button>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <div class="seq-steps" id="seq-steps" role="group" aria-label="16 sequencer steps">
+          <!-- Populated by app.js -->
+        </div>
+      </section>
+
+      <div class="chassis-footer-screws" aria-hidden="true">
+        <div class="screw"></div>
+        <span class="chassis-spec">PURE JS DSP · COOLEY-TUKEY SPECTRAL FLUX · 16-BIT PCM RIFF/CUE WAV EXPORT</span>
+        <div class="screw"></div>
+      </div>
+    </main>
+
+    <!-- Discreet Native Footer -->
+    <footer class="site-footer">
+      Built with Gemini 4 Hydrogen · <a href="https://mehditalebi.dev/">mehditalebi.dev</a>
+    </footer>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23181715'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23d4a84f'/%3E%3C/svg%3E">
+<title>Extraction Compass — Culinary Chemistry &amp; Brew Lab</title>
+  <meta name="description" content="Interactive specialty coffee extraction simulator, live Brew Control Chart, cutaway brewer physics, and tasting journal.">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="nav-link" href="https://mehditalebi.dev/">← mehditalebi.dev</a>
+      <span class="nav-sep" aria-hidden="true">·</span>
+      <a class="nav-link nav-all" href="../">All 10</a>
+    </div>
+    <div class="topbar-brand">
+      <svg class="brand-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="9.5" stroke="#d97a38" stroke-width="1.5"/>
+        <path d="M12 4.5v2.2M12 17.3v2.2M4.5 12h2.2M17.3 12h2.2" stroke="#e2a856" stroke-width="1.5" stroke-linecap="round"/>
+        <polygon points="12,7.2 14.3,12 12,16.8 9.7,12" fill="#d97a38" fill-opacity="0.85"/>
+        <circle cx="12" cy="12" r="1.3" fill="#1e1612"/>
+      </svg>
+      <h1 class="brand-title">Extraction Compass</h1>
+    </div>
+    <div class="topbar-actions">
+      <button id="audioToggleBtn" class="icon-btn" type="button" aria-pressed="false" title="Toggle synthesized brew audio">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
+          <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4V9.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          <path id="audioWave1" d="M15.5 8.8a4.5 4.5 0 0 1 0 6.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          <path id="audioWave2" d="M18.2 6.2a8.2 8.2 0 0 1 0 11.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          <path id="audioMuteSlash" d="M4 4l16 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" hidden/>
+        </svg>
+        <span id="audioToggleLabel">Audio Off</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="workbench">
+    <!-- Primary Visual Stage: Brew Control Chart + Live Brewer Cutaway -->
+    <section class="stage-column" aria-label="Brew Control Chart and Live Brewer Simulation">
+      <div class="stage-grid">
+        <!-- Interactive SVG Brew Control Chart -->
+        <article class="panel chart-panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Brew Control Chart</h2>
+              <p class="panel-subtitle" id="chartScaleSubtitle">Filter Scale · Drag crosshair to reverse-solve recipe</p>
+            </div>
+            <div class="chart-legend" aria-label="Sensory zone legend">
+              <span class="legend-pill legend-sweet">Sweet Spot</span>
+              <span class="legend-pill legend-sour">Sour</span>
+              <span class="legend-pill legend-bitter">Bitter</span>
+            </div>
+          </div>
+
+          <div class="chart-wrap">
+            <svg id="brewChartSvg" class="brew-chart" viewBox="0 0 560 400" role="img" aria-label="Interactive coffee extraction yield versus total dissolved solids brew control chart">
+              <defs>
+                <radialGradient id="sweetSpotGrad" cx="50%" cy="50%" r="60%">
+                  <stop offset="0%" stop-color="#e2a856" stop-opacity="0.34"/>
+                  <stop offset="100%" stop-color="#d97a38" stop-opacity="0.10"/>
+                </radialGradient>
+                <filter id="crosshairGlow" x="-40%" y="-40%" width="180%" height="180%">
+                  <feDropShadow dx="0" dy="0" stdDeviation="3.5" flood-color="#e2a856" flood-opacity="0.55"/>
+                </filter>
+              </defs>
+
+              <!-- Chart Frame -->
+              <rect x="64" y="24" width="468" height="316" rx="6" fill="#17110d" stroke="rgba(242,231,213,0.16)" stroke-width="1"/>
+
+              <!-- Zone Tints -->
+              <g id="chartZones"></g>
+
+              <!-- Grid Lines & Ticks -->
+              <g id="chartGrid"></g>
+
+              <!-- Ideal Sweet-Spot Polygon -->
+              <polygon id="sweetSpotPolygon" fill="url(#sweetSpotGrad)" stroke="#e2a856" stroke-width="1.6" stroke-dasharray="5 3"/>
+
+              <!-- Quadrant Labels -->
+              <g id="chartZoneLabels" class="zone-labels"></g>
+
+              <!-- Recent Trail -->
+              <polyline id="crosshairTrail" fill="none" stroke="#d97a38" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="3 3"/>
+
+              <!-- Axis Titles -->
+              <text x="298" y="384" text-anchor="middle" class="axis-title">EXTRACTION YIELD (EY %)</text>
+              <text x="19" y="182" text-anchor="middle" transform="rotate(-90 19 182)" class="axis-title">STRENGTH · TDS (%)</text>
+
+              <!-- Interactive Crosshair -->
+              <g id="crosshairGroup" class="crosshair-group" tabindex="0" role="slider" aria-label="Brew target crosshair. Use arrow keys or drag to adjust Extraction Yield and TDS.">
+                <line id="guideLineX" x1="64" x2="532" y1="180" y2="180" stroke="#d97a38" stroke-opacity="0.42" stroke-width="1" stroke-dasharray="4 4"/>
+                <line id="guideLineY" x1="298" x2="298" y1="24" y2="340" stroke="#d97a38" stroke-opacity="0.42" stroke-width="1" stroke-dasharray="4 4"/>
+                <circle id="crosshairHalo" cx="298" cy="180" r="18" fill="#d97a38" fill-opacity="0.16" stroke="#e2a856" stroke-opacity="0.5" stroke-width="1"/>
+                <circle id="crosshairDot" cx="298" cy="180" r="7" fill="#d97a38" stroke="#f2e7d5" stroke-width="2" filter="url(#crosshairGlow)"/>
+                <g id="crosshairBadge" transform="translate(312, 154)">
+                  <rect x="0" y="0" width="128" height="24" rx="5" fill="#281e18" fill-opacity="0.94" stroke="#e2a856" stroke-opacity="0.65" stroke-width="1"/>
+                  <text id="crosshairBadgeText" x="64" y="15.5" text-anchor="middle" class="crosshair-badge-text">20.3% · 1.45%</text>
+                </g>
+              </g>
+            </svg>
+          </div>
+          <p class="chart-hint">Tip: Drag the copper reticle anywhere on the chart (or use arrow keys) to reverse-solve Water Weight &amp; Grind Size.</p>
+        </article>
+
+        <!-- Live Animated Brewer Cutaway + Brew Timer -->
+        <article class="panel brewer-panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title" id="brewerStageTitle">V60 Cutaway</h2>
+              <p class="panel-subtitle" id="brewPhaseLabel">Ready · 0:00 / 2:45</p>
+            </div>
+            <span class="mono-pill" id="liquidColorPill">1.45% TDS</span>
+          </div>
+
+          <div class="brewer-canvas-wrap">
+            <svg id="brewerCutawaySvg" class="brewer-svg" viewBox="0 0 280 290" role="img" aria-label="Animated cutaway diagram of the active coffee brewer">
+              <defs>
+                <linearGradient id="glassShine" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#f2e7d5" stop-opacity="0.18"/>
+                  <stop offset="35%" stop-color="#f2e7d5" stop-opacity="0.03"/>
+                  <stop offset="100%" stop-color="#f2e7d5" stop-opacity="0.12"/>
+                </linearGradient>
+                <linearGradient id="kettleMetal" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#5a4538"/>
+                  <stop offset="100%" stop-color="#2b201a"/>
+                </linearGradient>
+                <linearGradient id="cremaGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#e2a856"/>
+                  <stop offset="55%" stop-color="#c46b2d"/>
+                  <stop offset="100%" stop-color="#4e2916"/>
+                </linearGradient>
+              </defs>
+              <!-- Dynamic Brewer Layers rendered & animated cleanly by JS -->
+              <g id="brewerStaticScene"></g>
+              <g id="brewerAnimatedLayer"></g>
+            </svg>
+          </div>
+
+          <div class="timer-bar">
+            <div class="timer-readout">
+              <span class="timer-clock" id="timerClockDisplay">0:00</span>
+              <span class="timer-target">/ <span id="timerTargetDisplay">2:45</span></span>
+            </div>
+            <div class="timer-controls">
+              <button id="timerToggleBtn" class="btn btn-primary" type="button">Start Brew</button>
+              <button id="timerResetBtn" class="btn btn-ghost" type="button">Reset</button>
+            </div>
+          </div>
+          <div class="timer-progress-track" aria-hidden="true">
+            <div class="timer-progress-fill" id="timerProgressFill"></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Right Workbench: Method Tabs, Telemetry, Advice & Tactile Sliders -->
+    <aside class="controls-column" aria-label="Brew Parameters and Telemetry">
+      <!-- Method Selector -->
+      <nav class="method-tabs" role="tablist" aria-label="Brew Method">
+        <button class="method-tab is-active" type="button" role="tab" aria-selected="true" data-method="v60">V60 Pour-Over</button>
+        <button class="method-tab" type="button" role="tab" aria-selected="false" data-method="espresso">9-Bar Espresso</button>
+        <button class="method-tab" type="button" role="tab" aria-selected="false" data-method="aeropress">AeroPress</button>
+        <button class="method-tab" type="button" role="tab" aria-selected="false" data-method="french_press">French Press</button>
+      </nav>
+
+      <!-- Live Telemetry Readout -->
+      <section class="panel telemetry-panel" aria-label="Extraction Telemetry">
+        <div class="telemetry-grid">
+          <div class="metric-card">
+            <span class="metric-label">Extraction Yield</span>
+            <strong class="metric-value" id="metricEy">20.3%</strong>
+            <span class="metric-sub" id="metricEyTarget">Ideal 19.0–22.0%</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Strength (TDS)</span>
+            <strong class="metric-value" id="metricTds">1.45%</strong>
+            <span class="metric-sub" id="metricTdsTarget">Ideal 1.25–1.48%</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Liquid Yield</span>
+            <strong class="metric-value" id="metricYield">252g</strong>
+            <span class="metric-sub" id="metricRatio">Ratio 1:16.0</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Sensory Profile</span>
+            <span class="sensory-badge" id="sensoryBadge">Balanced Sweet Spot</span>
+            <span class="metric-sub" id="metricCupNote">Caramel · Juicy · Clean</span>
+          </div>
+        </div>
+
+        <!-- Next-Shot Dial-In Advice -->
+        <div class="advice-box" id="adviceBox">
+          <span class="advice-kicker">Next-Shot Dial-In</span>
+          <p class="advice-text" id="adviceText">Right in the sweet spot. Lock this recipe into your Tasting Journal or nudge water ±10g to tune body.</p>
+        </div>
+      </section>
+
+      <!-- Tactile Brew Parameter Sliders -->
+      <section class="panel sliders-panel" aria-label="Brew Variables">
+        <div class="panel-header compact">
+          <h2 class="panel-title">Brew Variables</h2>
+          <button id="resetMethodBtn" class="btn-link" type="button">Reset Baseline</button>
+        </div>
+
+        <div class="control-row">
+          <div class="control-head">
+            <label for="doseSlider">Coffee Dose</label>
+            <span class="control-value"><span id="doseVal">18.0</span> g</span>
+          </div>
+          <input id="doseSlider" type="range" min="10" max="45" step="0.5" value="18">
+        </div>
+
+        <div class="control-row">
+          <div class="control-head">
+            <label for="waterSlider">Water Weight <span class="inline-ratio" id="inlineRatioBadge">1:16.0</span></label>
+            <span class="control-value"><span id="waterVal">288</span> g</span>
+          </div>
+          <input id="waterSlider" type="range" min="150" max="750" step="2" value="288">
+        </div>
+
+        <div class="control-row">
+          <div class="control-head">
+            <label for="grindSlider">Grind Size <span class="grind-desc" id="grindDesc">Medium-Fine</span></label>
+            <span class="control-value"><span id="grindVal">620</span> µm</span>
+          </div>
+          <input id="grindSlider" type="range" min="200" max="1100" step="5" value="620">
+        </div>
+
+        <div class="control-row two-col">
+          <div>
+            <div class="control-head">
+              <label for="tempSlider">Water Temp</label>
+              <span class="control-value"><span id="tempVal">94</span> °C</span>
+            </div>
+            <input id="tempSlider" type="range" min="85" max="100" step="0.5" value="94">
+          </div>
+          <div>
+            <div class="control-head">
+              <label for="timeSlider">Contact Time</label>
+              <span class="control-value"><span id="timeVal">2:45</span></span>
+            </div>
+            <input id="timeSlider" type="range" min="15" max="420" step="1" value="165">
+          </div>
+        </div>
+
+        <div class="control-row">
+          <div class="control-head">
+            <span>Roast Level</span>
+            <span class="control-value roast-hint" id="roastSolubilityHint">Dense · 0.90× rate</span>
+          </div>
+          <div class="segmented-group" role="group" aria-label="Roast Level">
+            <button class="seg-btn is-active" type="button" data-roast="light">Light</button>
+            <button class="seg-btn" type="button" data-roast="medium">Medium</button>
+            <button class="seg-btn" type="button" data-roast="dark">Dark</button>
+          </div>
+        </div>
+
+        <!-- Progressive Disclosure: Mass-Balance & Kinetics Breakdown -->
+        <details class="chemistry-details">
+          <summary>Mass-Balance &amp; Extraction Kinetics</summary>
+          <div class="chemistry-grid">
+            <div class="chem-item">
+              <span>Dissolved Solids</span>
+              <strong id="chemSolids">3.65 g</strong>
+            </div>
+            <div class="chem-item">
+              <span>Grounds Retention</span>
+              <strong id="chemRetained">36.0 g (2.0 g/g)</strong>
+            </div>
+            <div class="chem-item">
+              <span>Channeling Risk</span>
+              <strong id="chemChanneling">Low (4%)</strong>
+            </div>
+            <div class="chem-item">
+              <span>Beverage Ratio</span>
+              <strong id="chemBevRatio">1:14.0 cup</strong>
+            </div>
+          </div>
+        </details>
+      </section>
+    </aside>
+  </main>
+
+  <!-- Tasting Journal & Recipe Export -->
+  <section class="journal-section" aria-label="Tasting Journal and Export">
+    <div class="panel journal-panel">
+      <div class="journal-header">
+        <div>
+          <h2 class="panel-title">Roastery Tasting Journal</h2>
+          <p class="panel-subtitle">Saved locally in your browser · Click any recipe card to reload its exact physics state</p>
+        </div>
+        <div class="export-actions">
+          <button id="exportJsonBtn" class="btn btn-secondary" type="button">Export .json</button>
+          <button id="exportMdBtn" class="btn btn-secondary" type="button">Export .md Brew Card</button>
+        </div>
+      </div>
+
+      <form id="journalForm" class="journal-form">
+        <div class="form-field">
+          <label for="beanNameInput">Bean / Origin</label>
+          <input id="beanNameInput" type="text" maxlength="64" placeholder="e.g., Ethiopia Guji Washed — Lot #14" required>
+        </div>
+        <div class="form-field">
+          <label for="tastingNotesInput">Tasting Notes</label>
+          <input id="tastingNotesInput" type="text" maxlength="84" placeholder="e.g., Bergamot, white peach, honey finish">
+        </div>
+        <div class="form-field rating-field">
+          <span class="field-label">Rating</span>
+          <div class="star-picker" id="starPicker" role="radiogroup" aria-label="Recipe star rating">
+            <button type="button" class="star-btn is-lit" data-star="1" aria-label="1 star">★</button>
+            <button type="button" class="star-btn is-lit" data-star="2" aria-label="2 stars">★</button>
+            <button type="button" class="star-btn is-lit" data-star="3" aria-label="3 stars">★</button>
+            <button type="button" class="star-btn is-lit" data-star="4" aria-label="4 stars">★</button>
+            <button type="button" class="star-btn" data-star="5" aria-label="5 stars">★</button>
+          </div>
+        </div>
+        <button class="btn btn-primary save-btn" type="submit">Save Recipe</button>
+      </form>
+
+      <div id="journalCards" class="journal-cards" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <span>Built with Gemini 4 Hydrogen · <a href="https://mehditalebi.dev/">mehditalebi.dev</a></span>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>

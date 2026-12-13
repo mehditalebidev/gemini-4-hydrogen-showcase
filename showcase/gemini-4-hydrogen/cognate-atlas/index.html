@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23181715'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23d4a84f'/%3E%3C/svg%3E">
+<title>Cognate Atlas — Proto-Indo-European Philology Broadsheet</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="masthead-nav">
+        <a class="nav-back" href="https://mehditalebi.dev/">← mehditalebi.dev</a>
+        <span class="nav-sep" aria-hidden="true">·</span>
+        <a class="nav-all" href="../">All 10</a>
+      </div>
+
+      <div class="masthead-title-block">
+        <h1 class="masthead-title">Cognate Atlas</h1>
+        <span class="masthead-edition">Folio V · Historical Linguistics</span>
+      </div>
+
+      <div class="masthead-actions">
+        <button id="audio-toggle" class="tool-btn" type="button" aria-pressed="false" title="Toggle gentle harp chime on traversal">
+          <span class="tool-dot" aria-hidden="true"></span>
+          <span id="audio-label">Chime: Off</span>
+        </button>
+        <button id="log-toggle" class="tool-btn" type="button" aria-expanded="false" aria-controls="discovery-drawer">
+          <span>Log</span>
+          <span id="discovery-count" class="mono-count">1/16</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <section class="control-strip" aria-label="Search and root selector">
+    <div class="control-strip-inner">
+      <form id="search-form" class="search-form" role="search">
+        <label for="search-input" class="sr-only">Search any English word or Proto-Indo-European root</label>
+        <input
+          id="search-input"
+          class="search-input"
+          type="search"
+          placeholder="Look up any word or PIE root (e.g., star, brother, philosophy, *ped-)…"
+          autocomplete="off"
+          spellcheck="false"
+        >
+        <button id="search-submit" class="search-btn" type="submit">Look Up</button>
+      </form>
+
+      <div class="mode-switch" role="group" aria-label="Graph view mode">
+        <button id="mode-tree" class="mode-btn active" type="button" aria-pressed="true">Root Tree</button>
+        <button id="mode-atlas" class="mode-btn" type="button" aria-pressed="false">16-Root Atlas</button>
+        <button id="grimm-toggle" class="mode-btn grimm-pill" type="button" aria-pressed="false">Grimm’s Law</button>
+      </div>
+    </div>
+
+    <div id="root-chips" class="root-chips" role="tablist" aria-label="Proto-Indo-European roots"></div>
+  </section>
+
+  <!-- Progressive Grimm's Law Sound-Shift Walkthrough Bar -->
+  <section id="grimm-bar" class="grimm-bar" hidden aria-label="Grimm's Law sound-shift walkthrough">
+    <div class="grimm-bar-inner">
+      <div class="grimm-header">
+        <div>
+          <span class="mono-kicker">First Germanic Sound Shift · Jacob Grimm (1822)</span>
+          <h2 class="grimm-heading">Grimm’s Law Sound-Shift Walkthrough</h2>
+        </div>
+        <div class="grimm-nav-controls">
+          <button id="grimm-prev" class="mini-btn" type="button" aria-label="Previous sound shift">← Prev</button>
+          <button id="grimm-next" class="mini-btn" type="button" aria-label="Next sound shift">Next →</button>
+          <button id="grimm-close" class="mini-btn" type="button" aria-label="Close Grimm's Law walkthrough">Close</button>
+        </div>
+      </div>
+
+      <div id="grimm-steps" class="grimm-steps" role="tablist" aria-label="Grimm's Law shifts"></div>
+
+      <div id="grimm-detail" class="grimm-detail"></div>
+    </div>
+  </section>
+
+  <!-- Discovery Log & Bookmarks Drawer -->
+  <aside id="discovery-drawer" class="discovery-drawer" hidden aria-label="Discovery log and bookmarks">
+    <div class="discovery-inner">
+      <div class="discovery-col">
+        <div class="discovery-col-head">
+          <h2 class="folio-subhead">Discovered PIE Roots (<span id="discovered-total">1</span>/16)</h2>
+          <button id="clear-log-btn" class="text-link-btn" type="button">Reset log</button>
+        </div>
+        <div id="discovered-list" class="discovered-grid"></div>
+      </div>
+      <div class="discovery-col">
+        <div class="discovery-col-head">
+          <h2 class="folio-subhead">Bookmarked Words (<span id="bookmark-total">0</span>)</h2>
+        </div>
+        <div id="bookmark-list" class="bookmark-list"></div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="broadsheet-main">
+    <section class="stage-panel" aria-label="Interactive cognate graph">
+      <div class="stage-topbar">
+        <div class="status-cluster">
+          <span id="source-badge" class="source-badge is-offline" aria-live="polite">Offline / Sample data</span>
+          <span id="stage-hint" class="stage-hint">Click any node to inspect · Drag nodes or pan canvas</span>
+        </div>
+        <div class="zoom-controls" aria-label="Graph zoom and layout controls">
+          <button id="zoom-out" class="icon-btn" type="button" title="Zoom out" aria-label="Zoom out">−</button>
+          <button id="zoom-reset" class="icon-btn" type="button" title="Reset view" aria-label="Reset view">Reset</button>
+          <button id="zoom-in" class="icon-btn" type="button" title="Zoom in" aria-label="Zoom in">+</button>
+        </div>
+      </div>
+
+      <div id="svg-wrap" class="svg-wrap">
+        <svg id="cognate-svg" class="cognate-svg" viewBox="0 0 900 620" role="img" aria-label="Interactive cognate graph">
+          <defs>
+            <pattern id="folio-grid" width="36" height="36" patternUnits="userSpaceOnUse">
+              <path d="M 36 0 L 0 0 0 36" fill="none" stroke="#e8dfcc" stroke-width="0.7" />
+            </pattern>
+            <marker id="arrow-grimm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#b5451b" />
+            </marker>
+          </defs>
+          <g id="viewport-group">
+            <rect id="grid-backdrop" x="-2400" y="-2400" width="4800" height="4800" fill="url(#folio-grid)" opacity="0.6" />
+            <g id="layer-rings"></g>
+            <g id="layer-edges"></g>
+            <g id="layer-nodes"></g>
+          </g>
+        </svg>
+      </div>
+
+      <div class="stage-legend" aria-label="Graph legend">
+        <span class="legend-item"><i class="swatch swatch-grimm"></i>Grimm’s Law shift</span>
+        <span class="legend-item"><i class="swatch swatch-inherited"></i>Inherited cognate</span>
+        <span class="legend-item"><i class="swatch swatch-loan"></i>Classical loanword</span>
+      </div>
+    </section>
+
+    <aside class="folio-panel" aria-label="Selected etymology entry">
+      <article id="folio-card" class="folio-card">
+        <!-- Populated dynamically by app.js -->
+      </article>
+    </aside>
+  </main>
+
+  <footer class="broadsheet-footer">
+    <span>Built with Gemini 4 Hydrogen · <a href="https://mehditalebi.dev/">mehditalebi.dev</a></span>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>

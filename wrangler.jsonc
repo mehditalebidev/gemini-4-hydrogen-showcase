@@ -1,0 +1,28 @@
+{
+  "name": "gemini-4-hydrogen-showcase",
+  "compatibility_date": "2026-12-15",
+  "assets": {
+    "directory": ".",
+    "html_handling": "auto-trailing-slash"
+  },
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    {
+      "pattern": "mehditalebi.dev/showcase/gemini-4-hydrogen",
+      "zone_name": "mehditalebi.dev"
+    },
+    {
+      "pattern": "mehditalebi.dev/showcase/gemini-4-hydrogen/*",
+      "zone_name": "mehditalebi.dev"
+    },
+    {
+      "pattern": "www.mehditalebi.dev/showcase/gemini-4-hydrogen",
+      "zone_name": "mehditalebi.dev"
+    },
+    {
+      "pattern": "www.mehditalebi.dev/showcase/gemini-4-hydrogen/*",
+      "zone_name": "mehditalebi.dev"
+    }
+  ]
+}
