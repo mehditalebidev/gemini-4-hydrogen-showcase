@@ -8,21 +8,25 @@
   "workers_dev": false,
   "preview_urls": false,
   "routes": [
-    {
-      "pattern": "mehditalebi.dev/showcase/gemini-4-hydrogen",
-      "zone_name": "mehditalebi.dev"
-    },
-    {
-      "pattern": "mehditalebi.dev/showcase/gemini-4-hydrogen/*",
-      "zone_name": "mehditalebi.dev"
-    },
-    {
-      "pattern": "www.mehditalebi.dev/showcase/gemini-4-hydrogen",
-      "zone_name": "mehditalebi.dev"
-    },
-    {
-      "pattern": "www.mehditalebi.dev/showcase/gemini-4-hydrogen/*",
-      "zone_name": "mehditalebi.dev"
-    }
+    {"pattern": "mehditalebi.dev/showcase/gemini-4-hydrogen/chladni-plate*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "mehditalebi.dev/showcase/gemini-4-hydrogen/latitude-sundial*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "mehditalebi.dev/showcase/gemini-4-hydrogen/transient-slicer*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "mehditalebi.dev/showcase/gemini-4-hydrogen/orthographic-carver*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "mehditalebi.dev/showcase/gemini-4-hydrogen/cognate-atlas*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "mehditalebi.dev/showcase/gemini-4-hydrogen/tidepool-tactics*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "mehditalebi.dev/showcase/gemini-4-hydrogen/tumbler-vault*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "mehditalebi.dev/showcase/gemini-4-hydrogen/plotter-hatch*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "mehditalebi.dev/showcase/gemini-4-hydrogen/illusion-bench*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "mehditalebi.dev/showcase/gemini-4-hydrogen/extraction-compass*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "www.mehditalebi.dev/showcase/gemini-4-hydrogen/chladni-plate*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "www.mehditalebi.dev/showcase/gemini-4-hydrogen/latitude-sundial*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "www.mehditalebi.dev/showcase/gemini-4-hydrogen/transient-slicer*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "www.mehditalebi.dev/showcase/gemini-4-hydrogen/orthographic-carver*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "www.mehditalebi.dev/showcase/gemini-4-hydrogen/cognate-atlas*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "www.mehditalebi.dev/showcase/gemini-4-hydrogen/tidepool-tactics*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "www.mehditalebi.dev/showcase/gemini-4-hydrogen/tumbler-vault*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "www.mehditalebi.dev/showcase/gemini-4-hydrogen/plotter-hatch*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "www.mehditalebi.dev/showcase/gemini-4-hydrogen/illusion-bench*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "www.mehditalebi.dev/showcase/gemini-4-hydrogen/extraction-compass*", "zone_name": "mehditalebi.dev"}
   ]
 }
